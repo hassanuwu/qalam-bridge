@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "qalam-bridge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [
+    {
+      "binding": "QALAM_KV",
+      // Replace with the id printed by: npx wrangler kv namespace create QALAM_KV
+      "id": "00000000000000000000000000000000"
+    }
+  ]
+}

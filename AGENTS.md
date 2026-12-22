@@ -17,7 +17,7 @@ It reads one student's own account and never changes anything on Qalam.
 
 ## Current state
 
-Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. No code exists yet.
+Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 code (`/sync`) is built and tested locally on branch `claude/part-01`, waiting for Gemini's review; it is not deployed, and the phone ding is not yet proven.
 Update this section and `ROADMAP.md` when a part is finished.
 
 ## Layout
@@ -79,4 +79,13 @@ read -rs CMS                      # type the CMS ID; hidden and not saved
 git grep --cached -n -I -E -e "$CMS" -e "sk-ant-[A-Za-z0-9_-]{20,}" -e "trig_[A-Za-z0-9]{20,}"   # must print nothing
 ```
 
-Build, test and deploy commands are added when Part 1 creates them.
+Server (run from the project folder; first run 23 December 2026):
+
+```bash
+npm --prefix server install         # once
+npm --prefix server test            # all tests, Node built-in runner
+npm --prefix server run check       # wrangler types, then tsc
+npm --prefix server run dev         # local Worker on http://127.0.0.1:8787, secrets from server/.dev.vars
+```
+
+Deploying (`npm --prefix server run deploy`) needs the Cloudflare account and a real KV id first.

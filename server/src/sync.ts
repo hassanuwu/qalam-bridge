@@ -1,0 +1,73 @@
+// POST /sync: check the device token, validate, compare with the last snapshot, save, alert.
+import type { Snapshot } from "../../shared/snapshot.ts";
+import { fireAlert, type AlertEnv } from "./alert.ts";
+import { deviceTokenMatches } from "./auth.ts";
+import { attendanceChanges } from "./changes.ts";
+import { InvalidSnapshot, parseSnapshot } from "./validate.ts";
+
+// The part of Workers KV this file uses. A KVNamespace fits it, and so does a Map in tests.
+export type Store = {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+};
+
+export type SyncEnv = AlertEnv & {
+  DEVICE_TOKEN: string;
+  QALAM_KV: Store;
+};
+
+const MAX_BODY_BYTES = 64 * 1024;
+const SNAPSHOT_KEY = "snapshot";
+const PENDING_KEY = "pending_alert";
+
+function json(status: number, body: object): Response {
+  return Response.json(body, { status });
+}
+
+export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof fetch): Promise<Response> {
+  if (!(await deviceTokenMatches(request.headers.get("Authorization"), env.DEVICE_TOKEN))) {
+    return json(401, { error: "wrong or missing device token" });
+  }
+
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_BODY_BYTES) return json(413, { error: "body is over 64 KB" });
+
+  let snapshot: Snapshot;
+  try {
+    snapshot = parseSnapshot(new TextDecoder().decode(body));
+  } catch (error) {
+    if (error instanceof InvalidSnapshot) return json(400, { error: error.message });
+    throw error;
+  }
+
+  const savedText = await env.QALAM_KV.get(SNAPSHOT_KEY);
+  const saved: Snapshot | null = savedText ? JSON.parse(savedText) : null;
+  if (saved && Date.parse(snapshot.last_synced) < Date.parse(saved.last_synced)) {
+    return json(409, { error: "snapshot is older than the saved one" });
+  }
+
+  const lines =
+    saved?.attendance.status === "ok" && snapshot.attendance.status === "ok"
+      ? attendanceChanges(saved.attendance.data, snapshot.attendance.data)
+      : [];
+
+  // shortcut: a failed section keeps the last good numbers without saying they are old; Part 2 adds failure alerts.
+  const toSave: Snapshot =
+    snapshot.attendance.status === "failed" && saved ? { ...snapshot, attendance: saved.attendance } : snapshot;
+
+  const pending = await env.QALAM_KV.get(PENDING_KEY);
+  const text = [pending, ...lines].filter((line) => line).join("\n");
+
+  // Pending first: if the snapshot write then fails, the next sync repeats the alert instead of losing it.
+  if (lines.length > 0) await env.QALAM_KV.put(PENDING_KEY, text);
+  await env.QALAM_KV.put(SNAPSHOT_KEY, JSON.stringify(toSave));
+
+  if (!text) return json(200, { saved: true, alert: "none" });
+
+  const status = await fireAlert(env, text, fetchFn);
+  if (status !== 200) return json(200, { saved: true, alert: "pending", fire_status: status });
+
+  await env.QALAM_KV.delete(PENDING_KEY);
+  return json(200, { saved: true, alert: "sent" });
+}
