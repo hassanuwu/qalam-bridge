@@ -1,5 +1,5 @@
 // Bundled on its own as scrape.js and injected into the Qalam tab by background.ts.
-// The bundle defines a global `qalamBridge`; a second injected call runs `qalamBridge.run()` and returns its result.
+// The bundle ends with `qalamBridge.run();` (see build.mjs), so injecting it returns run()'s result.
 import { scrapeAttendance } from "./scrape.ts";
 
 export function run() {

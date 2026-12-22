@@ -21,6 +21,7 @@
 - [ ] Server: alert once when a section starts failing, and once when it recovers
 - [ ] Server: a daily Cron Trigger warns once when no sync arrived on a class day (Monday to Friday, Asia/Karachi)
 - [ ] Load the extension in Chrome through `chrome://extensions` with Developer mode on
+- [ ] Before the first real sync: replace `https://*.workers.dev/*` in `extension/static/manifest.json` and the `.workers.dev` check in `extension/src/server-url.ts` with the exact deployed Worker address
 
 ## Tests
 

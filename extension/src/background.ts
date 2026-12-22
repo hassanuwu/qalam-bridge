@@ -3,14 +3,19 @@ import type { CourseAttendance, Section, Snapshot } from "../../shared/snapshot.
 import { QALAM_ORIGIN } from "./config.ts";
 import { describeReply } from "./reply.ts";
 
-export type LastSync = { time: string; message: string; attendance?: Section<CourseAttendance[]> };
+// Every press of Sync now updates lastAttempt. Only a sync the server accepted updates lastSuccess,
+// so a failure never makes old numbers look fresh or wipes them from the popup.
+export type LastAttempt = { time: string; message: string };
+export type LastSuccess = { time: string; attendance: Section<CourseAttendance[]> };
 
-// Keep the device token away from content scripts (docs/security.md).
+const FETCH_TIMEOUT_MS = 20_000; // under the 30 s Chrome allows a service worker fetch
+
+// Keep the device token away from content scripts (docs/security.md). options.ts also awaits this before saving.
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
-async function finish(message: string, attendance?: Section<CourseAttendance[]>): Promise<string> {
-  const lastSync: LastSync = { time: new Date().toISOString(), message, attendance };
-  await chrome.storage.local.set({ lastSync });
+async function finish(message: string): Promise<string> {
+  const lastAttempt: LastAttempt = { time: new Date().toISOString(), message };
+  await chrome.storage.local.set({ lastAttempt });
   return message;
 }
 
@@ -19,12 +24,9 @@ async function findQalamTab(): Promise<chrome.tabs.Tab | undefined> {
   return tabs.find((tab) => tab.active) ?? tabs[0];
 }
 
+// scrape.js ends with `qalamBridge.run();`, so one injection returns the reader's result.
 async function readAttendance(tabId: number): Promise<Section<CourseAttendance[]>> {
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["scrape.js"] });
-  const [injection] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: () => (globalThis as unknown as { qalamBridge: { run(): unknown } }).qalamBridge.run(),
-  });
+  const [injection] = await chrome.scripting.executeScript({ target: { tabId }, files: ["scrape.js"] });
   return injection!.result as Section<CourseAttendance[]>;
 }
 
@@ -43,17 +45,35 @@ async function syncNow(): Promise<string> {
     response = await fetch(new URL("/sync", serverUrl), {
       method: "POST",
       credentials: "omit", // never send any cookie to the server
+      redirect: "error", // the token must only ever go to the saved address
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${deviceToken}`, "Content-Type": "application/json" },
       body: JSON.stringify(snapshot),
     });
   } catch {
-    return finish("Could not reach the server. Check the internet connection and the server address.", attendance);
+    return finish("Could not reach the server. Check the internet connection and the server address.");
   }
-  return finish(describeReply(response.status, await response.text()), attendance);
+  if (response.status === 200) {
+    const lastSuccess: LastSuccess = { time: snapshot.last_synced, attendance };
+    await chrome.storage.local.set({ lastSuccess });
+  }
+  return finish(describeReply(response.status, await response.text()));
+}
+
+let running: Promise<string> | null = null;
+
+// A second press while a sync runs gets the same result instead of starting another one.
+function syncOnce(): Promise<string> {
+  running ??= syncNow()
+    .catch((error: unknown) => finish(`Sync failed: ${String(error)}`))
+    .finally(() => {
+      running = null;
+    });
+  return running;
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message !== "sync-now") return false;
-  syncNow().then(sendResponse, (error: unknown) => finish(`Sync failed: ${String(error)}`).then(sendResponse));
+  syncOnce().then(sendResponse);
   return true; // answer comes later
 });

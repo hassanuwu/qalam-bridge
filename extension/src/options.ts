@@ -1,5 +1,5 @@
 // Settings page: saves the server address and device token in chrome.storage.local (never sync, docs/security.md).
-import { checkServerUrl } from "./server-url.ts";
+import { checkDeviceToken, checkServerUrl } from "./server-url.ts";
 
 const form = document.getElementById("form") as HTMLFormElement;
 const serverUrl = document.getElementById("serverUrl") as HTMLInputElement;
@@ -12,12 +12,17 @@ chrome.storage.local.get("serverUrl").then((saved) => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const problem = checkServerUrl(serverUrl.value);
+  const problem = checkServerUrl(serverUrl.value) ?? checkDeviceToken(deviceToken.value);
   if (problem) {
     status.textContent = problem;
     return;
   }
-  await chrome.storage.local.set({ serverUrl: serverUrl.value.trim(), deviceToken: deviceToken.value.trim() });
+  // Content scripts must not be able to read the token, so this is settled before it is stored.
+  await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+  await chrome.storage.local.set({
+    serverUrl: new URL(serverUrl.value.trim()).origin,
+    deviceToken: deviceToken.value.trim(),
+  });
   deviceToken.value = "";
   status.textContent = "Saved.";
 });

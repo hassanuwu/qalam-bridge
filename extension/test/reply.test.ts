@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeReply } from "../src/reply.ts";
-import { checkServerUrl } from "../src/server-url.ts";
+import { checkDeviceToken, checkServerUrl } from "../src/server-url.ts";
 
 test("server sent the alert", () => {
   assert.equal(describeReply(200, '{"saved":true,"alert":"sent"}'), "Synced. A change was found and the alert was sent.");
@@ -35,4 +35,25 @@ test("server address: http, other hosts and junk are refused", () => {
   assert.match(checkServerUrl("http://qalam-bridge.someone.workers.dev")!, /https/);
   assert.match(checkServerUrl("https://example.com")!, /workers\.dev/);
   assert.match(checkServerUrl("not a url")!, /not a web address/);
+});
+
+test("JSON that is not an object does not crash", () => {
+  assert.equal(describeReply(500, "null"), "The server answered 500.");
+  assert.equal(describeReply(200, "42"), "Synced. Nothing changed.");
+});
+
+test("server address: user name, path, query and fragment are refused", () => {
+  for (const bad of [
+    "https://me:pw@qalam-bridge.someone.workers.dev",
+    "https://qalam-bridge.someone.workers.dev/sync",
+    "https://qalam-bridge.someone.workers.dev/?x=1",
+    "https://qalam-bridge.someone.workers.dev/#x",
+  ]) {
+    assert.match(checkServerUrl(bad)!, /nothing after \.workers\.dev/, bad);
+  }
+});
+
+test("device token of only spaces is refused", () => {
+  assert.equal(checkDeviceToken("   "), "Enter the device token.");
+  assert.equal(checkDeviceToken("abc"), null);
 });
