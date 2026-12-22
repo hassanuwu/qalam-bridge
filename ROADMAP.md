@@ -1,0 +1,48 @@
+# Roadmap
+
+Active part: **Part 0, setup**
+
+| Part | What you get | Hours | Needs | Status |
+| --- | --- | --- | --- | --- |
+| 0. Setup | Accounts, tools, page samples, and the ding tested by hand | 3 | Nothing | In progress |
+| 1. The ding | Fake attendance change makes your phone ding | 5 | Part 0 | Not started |
+| 2. Read attendance | Sync now sends real attendance | 6 | Parts 0 and 1 | Not started |
+| 3. Automatic checks | Checks every 15 minutes in class hours | 2 | Part 2 and NUST approval | Blocked |
+| 4. Ask Claude | Claude answers attendance questions | 9 | Part 2 | Not started |
+| 5. More data | Results, fees, timetable, notices | 7 | Part 4 | Not started |
+| 6. Reliability | Failures are caught and reported | 2 | Part 5 | Not started |
+| 7. Cloud reader | Works with the laptop off | 8 | Part 6 and NUST approval | Optional |
+| 8. Finish | Demo, README and final report | 2 | Part 6 | Not started |
+
+The hours are estimates. Parts 0 to 6 plus Part 8 come to 36 hours. Each part is re-estimated when its plan is written.
+
+## Dates
+
+At 2 hours a day from 2 January 2027:
+
+- **7 January:** press Sync now, and a real attendance change dings your phone (Parts 0 to 2).
+- **No fixed finish date** for the rest. It depends on the estimates above and on when NUST answers.
+
+If approval is late, skip Part 3 and carry on with Part 4.
+
+## Why this order
+
+- **The ding comes first** because it is the main goal and the least proven step. It uses fake data, so it needs nothing from Qalam.
+- **Attendance comes before the other data** because it is what you care about most. The other sections repeat the same pattern.
+- **The cloud reader comes last** because it carries the most risk and may not be allowed.
+
+## Before 2 January
+
+These take little time and do not get in the way of finals:
+
+- [ ] Change the Qalam password, because the old one was typed in a chat
+- [ ] Send the email in `docs/nust-permission.md`
+
+## Later ideas
+
+Only after Part 8:
+
+- GPA planning from results
+- Timetable export to a phone calendar
+- NUST LMS deadlines
+- Attendance trends across semesters
