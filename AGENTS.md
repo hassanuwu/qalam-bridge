@@ -17,7 +17,7 @@ It reads one student's own account and never changes anything on Qalam.
 
 ## Current state
 
-Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 code (`/sync`) is built and tested locally on branch `claude/part-01`, waiting for Gemini's review; it is not deployed, and the phone ding is not yet proven.
+Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 code (`/sync`) is built and tested locally on branch `claude/part-01`, waiting for Gemini's review; it is not deployed, and the phone ding is not yet proven. The extension shell (Part 2, branch `claude/part-02`) is built; the attendance reader waits for the saved Qalam pages.
 Update this section and `ROADMAP.md` when a part is finished.
 
 ## Layout
@@ -89,3 +89,12 @@ npm --prefix server run dev         # local Worker on http://127.0.0.1:8787, sec
 ```
 
 Deploying (`npm --prefix server run deploy`) needs the Cloudflare account and a real KV id first.
+
+Extension:
+
+```bash
+npm --prefix extension install      # once
+npm --prefix extension test
+npm --prefix extension run check    # tsc
+npm --prefix extension run build    # then load extension/dist in chrome://extensions (Developer mode, Load unpacked)
+```

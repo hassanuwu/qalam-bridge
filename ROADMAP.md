@@ -6,7 +6,7 @@ Active part: **Part 0, setup**
 | --- | --- | --- | --- | --- |
 | 0. Setup | Accounts, tools, page samples, and the ding tested by hand | 3 | Nothing | In progress |
 | 1. The ding | Fake attendance change makes your phone ding | 5 | Part 0 | Built locally, in review |
-| 2. Read attendance | Sync now sends real attendance | 6 | Parts 0 and 1 | Not started |
+| 2. Read attendance | Sync now sends real attendance | 6 | Parts 0 and 1 | Extension built; reader waits for saved pages |
 | 3. Automatic checks | Checks every 15 minutes in class hours | 2 | Part 2 and NUST approval | Blocked |
 | 4. Ask Claude | Claude answers attendance questions | 9 | Part 2 | Not started |
 | 5. More data | Results, fees, timetable, notices | 7 | Part 4 | Not started |

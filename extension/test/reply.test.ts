@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { describeReply } from "../src/reply.ts";
+import { checkServerUrl } from "../src/server-url.ts";
+
+test("server sent the alert", () => {
+  assert.equal(describeReply(200, '{"saved":true,"alert":"sent"}'), "Synced. A change was found and the alert was sent.");
+});
+
+test("alert pending", () => {
+  assert.match(describeReply(200, '{"saved":true,"alert":"pending","fire_status":500}'), /will be retried/);
+});
+
+test("nothing changed", () => {
+  assert.equal(describeReply(200, '{"saved":true,"alert":"none"}'), "Synced. Nothing changed.");
+});
+
+test("wrong device token", () => {
+  assert.equal(describeReply(401, '{"error":"wrong or missing device token"}'), "The server refused the device token. Check Settings.");
+});
+
+test("validation error shows the server's reason", () => {
+  assert.equal(describeReply(400, '{"error":"attendance.data: duplicate course"}'), "The server answered 400: attendance.data: duplicate course.");
+});
+
+test("non-JSON answer still gives the status", () => {
+  assert.equal(describeReply(404, "Not found"), "The server answered 404.");
+});
+
+test("server address: a workers.dev https address is accepted", () => {
+  assert.equal(checkServerUrl(" https://qalam-bridge.someone.workers.dev "), null);
+});
+
+test("server address: http, other hosts and junk are refused", () => {
+  assert.match(checkServerUrl("http://qalam-bridge.someone.workers.dev")!, /https/);
+  assert.match(checkServerUrl("https://example.com")!, /workers\.dev/);
+  assert.match(checkServerUrl("not a url")!, /not a web address/);
+});

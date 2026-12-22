@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Qalam Bridge",
+  "version": "0.1.0",
+  "description": "Reads your own Qalam attendance when you press Sync now. Unofficial, not approved by NUST.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["https://qalam.nust.edu.pk/*", "https://*.workers.dev/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html" },
+  "options_page": "options.html"
+}

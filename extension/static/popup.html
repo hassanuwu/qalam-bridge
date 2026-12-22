@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Qalam Bridge</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; width: 300px; margin: 12px; }
+    button { width: 100%; padding: 8px; font-size: 14px; }
+    #message { margin: 10px 0 4px; }
+    #time { color: #555; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    td { padding: 3px 0; border-bottom: 1px solid #ddd; }
+    td:last-child { text-align: right; }
+    a { display: block; margin-top: 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <button id="sync">Sync now</button>
+  <p id="message" role="status">Not synced yet.</p>
+  <div id="time"></div>
+  <table id="courses"></table>
+  <a href="options.html" target="_blank">Settings</a>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

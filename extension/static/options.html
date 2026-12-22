@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Qalam Bridge settings</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; max-width: 480px; margin: 24px; }
+    label { display: block; margin-top: 14px; }
+    input { width: 100%; padding: 6px; margin-top: 4px; box-sizing: border-box; }
+    button { margin-top: 16px; padding: 8px 16px; }
+  </style>
+</head>
+<body>
+  <h1>Qalam Bridge settings</h1>
+  <form id="form">
+    <label>Server address
+      <input id="serverUrl" type="url" placeholder="https://qalam-bridge.example.workers.dev" required>
+    </label>
+    <label>Device token
+      <input id="deviceToken" type="password" autocomplete="off" required>
+    </label>
+    <button type="submit">Save</button>
+  </form>
+  <p id="status" role="status"></p>
+  <p>Never put your Qalam password here. The extension does not need it.</p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
