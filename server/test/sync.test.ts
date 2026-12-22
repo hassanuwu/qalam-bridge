@@ -25,20 +25,21 @@ function setup() {
     fire.texts.push(JSON.parse(String(init.body)).text);
     return new Response("{}", { status: fire.status });
   }) as unknown as typeof fetch;
-  async function sync(body: unknown, token = TOKEN) {
+  async function sync(body: unknown, token = TOKEN, extraHeaders: Record<string, string> = {}) {
+    const bytes = body instanceof Uint8Array ? body : new TextEncoder().encode(typeof body === "string" ? body : JSON.stringify(body));
     const request = new Request("https://worker.test/sync", {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: typeof body === "string" ? body : JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}`, "Content-Length": String(bytes.length), ...extraHeaders },
+      body: bytes,
     });
     const response = await handleSync(request, env, fetchFn);
     return { status: response.status, body: await response.json() };
   }
-  return { kv, fire, sync };
+  return { env, kv, fire, sync, fetchFn };
 }
 
 function snap(time: string, data: CourseAttendance[]) {
-  return { last_synced: `2027-01-07T${time}:00+05:00`, attendance: { status: "ok", data } };
+  return { last_synced: `2026-12-20T${time}:00+05:00`, attendance: { status: "ok", data } };
 }
 
 const EE = (attended: number, total: number) => ({ course: "EE-326", attended, total });
@@ -81,7 +82,7 @@ test("two courses change: one ding covering both", async () => {
 test("attendance section failed: no ding, old numbers kept", async () => {
   const t = setup();
   await t.sync(snap("10:00", [EE(41, 49)]));
-  const r = await t.sync({ last_synced: "2027-01-07T10:15:00+05:00", attendance: { status: "failed", error: "Attendance table not found" } });
+  const r = await t.sync({ last_synced: "2026-12-20T10:15:00+05:00", attendance: { status: "failed", error: "Attendance table not found" } });
   assert.equal(r.body.alert, "none");
   assert.equal(t.fire.texts.length, 0);
   const saved = JSON.parse(t.kv.get("snapshot")!);
@@ -187,4 +188,45 @@ test("fire request matches the official docs", async () => {
     "anthropic-version": "2023-06-01",
     "Content-Type": "application/json",
   });
+});
+
+test("missing Content-Length: 411, nothing saved", async () => {
+  const t = setup();
+  const request = new Request("https://worker.test/sync", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify(snap("10:00", [EE(41, 49)])),
+  });
+  const response = await handleSync(request, t.env, t.fetchFn);
+  assert.equal(response.status, 411);
+  assert.equal(t.kv.size, 0);
+});
+
+test("Content-Length over 64 KB: 413 before the body is read", async () => {
+  const t = setup();
+  const r = await t.sync(snap("10:00", [EE(41, 49)]), TOKEN, { "Content-Length": String(64 * 1024 + 1) });
+  assert.equal(r.status, 413);
+  assert.equal(t.kv.size, 0);
+});
+
+test("invalid UTF-8: 400, nothing saved", async () => {
+  const t = setup();
+  const r = await t.sync(new Uint8Array([0x7b, 0xff, 0xfe, 0x7d]));
+  assert.deepEqual(r, { status: 400, body: { error: "body is not valid UTF-8" } });
+  assert.equal(t.kv.size, 0);
+});
+
+test("last_synced more than 5 minutes in the future: 400, nothing saved", async () => {
+  const t = setup();
+  const future = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const r = await t.sync({ last_synced: future, attendance: { status: "ok", data: [EE(41, 49)] } });
+  assert.deepEqual(r, { status: 400, body: { error: "last_synced is in the future" } });
+  assert.equal(t.kv.size, 0);
+});
+
+test("missing Claude task secrets: clear error, nothing saved", async () => {
+  const t = setup();
+  t.env.CLAUDE_TASK_TOKEN = "";
+  await assert.rejects(t.sync(snap("10:00", [EE(41, 49)])), /CLAUDE_TASK_URL and CLAUDE_TASK_TOKEN secrets must be set/);
+  assert.equal(t.kv.size, 0);
 });

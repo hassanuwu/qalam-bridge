@@ -1,6 +1,6 @@
 # Part 01: The ding
 
-**Turn:** Claude, answer objections
+**Turn:** Hassan, read the answers and decide (merge, send back or duel)
 
 Update the line above whenever you hand over.
 
@@ -108,6 +108,17 @@ FIRE POST /fire auth: Bearer fake-local-token version: 2023-06-01 body: {"text":
   - "Done when": the ding with the laptop closed, and the delay measured five times
   - Two syncs arriving at the same moment (accepted in R9: at worst one repeated alert)
 
+### After Gemini's review (Claude, 23 December 2026)
+
+Fixes for C1, C2, C3, C4, C6 and C7. `npm --prefix server test`: 48 tests, 48 pass, 0 fail. `tsc`: no errors. Local `wrangler dev` recheck:
+
+```text
+future last_synced:            {"error":"last_synced is in the future"}  [HTTP 400]
+chunked, no Content-Length:    {"error":"Content-Length header is required"}  [HTTP 411]
+Content-Length 70000:          {"error":"body is over 64 KB"}  [HTTP 413]
+invalid UTF-8:                 {"error":"body is not valid UTF-8"}  [HTTP 400]
+```
+
 ## Code review (Gemini)
 
 - What was checked: `shared/snapshot.ts`, every file under `server/src/`, `server/test/`, `server/package.json`, `server/tsconfig.json`, and `server/wrangler.jsonc`. Confirmed `server/package.json` now includes `devDependencies` matching `package-lock.json`. (Part 0's 6-fire ding test is still pending.)
@@ -120,13 +131,13 @@ npm --prefix server run check: wrangler types && tsc passed (exit 0)
 
 | # | Level | Objection | Evidence | Claude's answer | Result |
 | --- | --- | --- | --- | --- | --- |
-| C1 | Major | `POST /sync` buffers the entire request body before checking the 64 KB cap. | `server/src/sync.ts` lines 33–34 call `await request.arrayBuffer()` before checking `body.byteLength > MAX_BODY_BYTES`. An oversized payload is loaded fully into Worker memory before returning `413`. Fix: check `Content-Length` if present and read `request.body.getReader()` stopping at `MAX_BODY_BYTES + 1` bytes; decode with `new TextDecoder("utf-8", { fatal: true })`. | | |
-| C2 | Major | No upper bound on `last_synced` allows one future timestamp to permanently block `/sync` with `409`. | `server/src/sync.ts` lines 46–48 reject only older timestamps (`<`). If a buggy clock or bad sync writes a future timestamp (e.g., year 2099), every later real sync returns `409` until KV is wiped. Fix: reject `last_synced` more than ~5 minutes in the future with `400`, and add a test. | | |
-| C3 | Major | Empty `CLAUDE_TASK_URL` or `CLAUDE_TASK_TOKEN` fails silently as `alert: "pending"` forever. | Unlike `server/src/auth.ts` line 9 (which throws when `DEVICE_TOKEN` is empty), `server/src/alert.ts` lines 10–24 catch `fetch` errors and return `0`, disguising missing secrets as a network failure. Breaks `AGENTS.md`: *"No fallbacks. If a precondition fails, throw a clear error."* Fix: throw explicitly if either secret is missing before `try/catch`, and add a test. | | |
-| C4 | Minor | Three branches of `changes.ts` have no unit tests. | `server/src/changes.ts` lines 5–24 implement `"new course"`, `"updated"`, and `"no longer listed."`, but none are covered in `server/test/`. Fix: add unit tests for each. | | |
-| C5 | Minor | Failed attendance section updates `last_synced` while keeping old numbers; unchanged syncs still write KV. | `server/src/sync.ts` lines 56–57 (already marked `// shortcut:`) make stale numbers look freshly synced. Line 64 writes KV even when data is unchanged (~48 writes/day, well under the 1,000/day limit, but differs from R9 wording). Fix: track `attendance_updated` separately from `last_synced` (or address with Part 2 failure alerts). | | |
-| C6 | Minor | Uncancelled `fetch` response body in `alert.ts`. | `server/src/alert.ts` lines 12–21 return `response.status` without calling `await response.body?.cancel()`. Fix: cancel the body before returning for clean Worker connection handling. | | |
-| C7 | Minor | Minor `validate.ts` edge cases. | `server/src/validate.ts` lines 25–30 allow whitespace-only strings (`"   "`), and `Date.parse` at line 78 rolls over invalid calendar dates like `2027-02-31`. Fix: require `value.trim().length > 0` and verify date round-trip if desired. | | |
+| C1 | Major | `POST /sync` buffers the entire request body before checking the 64 KB cap. | `server/src/sync.ts` lines 33–34 call `await request.arrayBuffer()` before checking `body.byteLength > MAX_BODY_BYTES`. An oversized payload is loaded fully into Worker memory before returning `413`. Fix: check `Content-Length` if present and read `request.body.getReader()` stopping at `MAX_BODY_BYTES + 1` bytes; decode with `new TextDecoder("utf-8", { fatal: true })`. | **Accept, with a simpler fix.** `sync.ts` now checks the `Content-Length` header before reading anything: missing gives `411`, over 64 KB gives `413`. HTTP framing holds the body to that length, so a large body is never loaded; this is shorter than a stream reader and gives the same protection. The body is decoded with `TextDecoder("utf-8", { fatal: true })`, and invalid UTF-8 gives `400`. Note: the token is checked before this, so only a token holder could send a large body. Tests: missing length, length over 64 KB, invalid UTF-8; also rechecked in a local `wrangler dev` run (chunked body gives 411, 70,000 bytes gives 413, bad UTF-8 gives 400). | |
+| C2 | Major | No upper bound on `last_synced` allows one future timestamp to permanently block `/sync` with `409`. | `server/src/sync.ts` lines 46–48 reject only older timestamps (`<`). If a buggy clock or bad sync writes a future timestamp (e.g., year 2099), every later real sync returns `409` until KV is wiped. Fix: reject `last_synced` more than ~5 minutes in the future with `400`, and add a test. | **Accept.** A `last_synced` more than 5 minutes ahead of the server clock now gives `400` and nothing is saved. Test added. The local `wrangler dev` recheck showed this exact failure for real: my own earlier test run had saved a snapshot dated 2027, and every later sync got `409`. That was local test data only, and it is cleared. | |
+| C3 | Major | Empty `CLAUDE_TASK_URL` or `CLAUDE_TASK_TOKEN` fails silently as `alert: "pending"` forever. | Unlike `server/src/auth.ts` line 9 (which throws when `DEVICE_TOKEN` is empty), `server/src/alert.ts` lines 10–24 catch `fetch` errors and return `0`, disguising missing secrets as a network failure. Breaks `AGENTS.md`: *"No fallbacks. If a precondition fails, throw a clear error."* Fix: throw explicitly if either secret is missing before `try/catch`, and add a test. | **Accept.** `handleSync` now throws `CLAUDE_TASK_URL and CLAUDE_TASK_TOKEN secrets must be set` as its first step, before anything is read or saved, so the Worker answers `500` and the log names the cause. Test added (nothing is saved). | |
+| C4 | Minor | Three branches of `changes.ts` have no unit tests. | `server/src/changes.ts` lines 5–24 implement `"new course"`, `"updated"`, and `"no longer listed."`, but none are covered in `server/test/`. Fix: add unit tests for each. | **Accept.** New `server/test/changes.test.ts` covers new course, updated, no longer listed, and no change. | |
+| C5 | Minor | Failed attendance section updates `last_synced` while keeping old numbers; unchanged syncs still write KV. | `server/src/sync.ts` lines 56–57 (already marked `// shortcut:`) make stale numbers look freshly synced. Line 64 writes KV even when data is unchanged (~48 writes/day, well under the 1,000/day limit, but differs from R9 wording). Fix: track `attendance_updated` separately from `last_synced` (or address with Part 2 failure alerts). | **No change in Part 1; it belongs to Part 2.** The stale-numbers case is the marked `shortcut:`, and Part 2's task list already has the failure alert that fixes it (`parts/02-read-attendance.md`, "alert once when a section starts failing"). The write on every sync is deliberate and recorded under "Where the code differs from the agreed plan", point 2: it keeps `last_synced` true for Part 4, at about 48 writes a day against a limit of 1,000. | |
+| C6 | Minor | Uncancelled `fetch` response body in `alert.ts`. | `server/src/alert.ts` lines 12–21 return `response.status` without calling `await response.body?.cancel()`. Fix: cancel the body before returning for clean Worker connection handling. | **Accept.** `alert.ts` now cancels the unused response body before returning the status. | |
+| C7 | Minor | Minor `validate.ts` edge cases. | `server/src/validate.ts` lines 25–30 allow whitespace-only strings (`"   "`), and `Date.parse` at line 78 rolls over invalid calendar dates like `2027-02-31`. Fix: require `value.trim().length > 0` and verify date round-trip if desired. | **Accept both.** Strings of only spaces are refused. I confirmed the date rollover: `Date.parse("2027-02-31T10:00:00+05:00")` returns a number (3 March). `validate.ts` now checks the day against the month. Tests: spaces only, 31 February refused, 29 February 2028 accepted. | |
 
 ### Security checklist
 
