@@ -1,6 +1,6 @@
 # Part 01: The ding
 
-**Turn:** Gemini, check the code
+**Turn:** Claude, answer objections
 
 Update the line above whenever you hand over.
 
@@ -110,16 +110,37 @@ FIRE POST /fire auth: Bearer fake-local-token version: 2023-06-01 body: {"text":
 
 ## Code review (Gemini)
 
-- What was checked:
+- What was checked: `shared/snapshot.ts`, every file under `server/src/`, `server/test/`, `server/package.json`, `server/tsconfig.json`, and `server/wrangler.jsonc`. Confirmed `server/package.json` now includes `devDependencies` matching `package-lock.json`. (Part 0's 6-fire ding test is still pending.)
 - Tests run by Gemini, with output:
+
+```text
+npm --prefix server test: 36 pass, 0 fail (547.4172ms)
+npm --prefix server run check: wrangler types && tsc passed (exit 0)
+```
 
 | # | Level | Objection | Evidence | Claude's answer | Result |
 | --- | --- | --- | --- | --- | --- |
-| C1 | | | | | |
+| C1 | Major | `POST /sync` buffers the entire request body before checking the 64 KB cap. | `server/src/sync.ts` lines 33–34 call `await request.arrayBuffer()` before checking `body.byteLength > MAX_BODY_BYTES`. An oversized payload is loaded fully into Worker memory before returning `413`. Fix: check `Content-Length` if present and read `request.body.getReader()` stopping at `MAX_BODY_BYTES + 1` bytes; decode with `new TextDecoder("utf-8", { fatal: true })`. | | |
+| C2 | Major | No upper bound on `last_synced` allows one future timestamp to permanently block `/sync` with `409`. | `server/src/sync.ts` lines 46–48 reject only older timestamps (`<`). If a buggy clock or bad sync writes a future timestamp (e.g., year 2099), every later real sync returns `409` until KV is wiped. Fix: reject `last_synced` more than ~5 minutes in the future with `400`, and add a test. | | |
+| C3 | Major | Empty `CLAUDE_TASK_URL` or `CLAUDE_TASK_TOKEN` fails silently as `alert: "pending"` forever. | Unlike `server/src/auth.ts` line 9 (which throws when `DEVICE_TOKEN` is empty), `server/src/alert.ts` lines 10–24 catch `fetch` errors and return `0`, disguising missing secrets as a network failure. Breaks `AGENTS.md`: *"No fallbacks. If a precondition fails, throw a clear error."* Fix: throw explicitly if either secret is missing before `try/catch`, and add a test. | | |
+| C4 | Minor | Three branches of `changes.ts` have no unit tests. | `server/src/changes.ts` lines 5–24 implement `"new course"`, `"updated"`, and `"no longer listed."`, but none are covered in `server/test/`. Fix: add unit tests for each. | | |
+| C5 | Minor | Failed attendance section updates `last_synced` while keeping old numbers; unchanged syncs still write KV. | `server/src/sync.ts` lines 56–57 (already marked `// shortcut:`) make stale numbers look freshly synced. Line 64 writes KV even when data is unchanged (~48 writes/day, well under the 1,000/day limit, but differs from R9 wording). Fix: track `attendance_updated` separately from `last_synced` (or address with Part 2 failure alerts). | | |
+| C6 | Minor | Uncancelled `fetch` response body in `alert.ts`. | `server/src/alert.ts` lines 12–21 return `response.status` without calling `await response.body?.cancel()`. Fix: cancel the body before returning for clean Worker connection handling. | | |
+| C7 | Minor | Minor `validate.ts` edge cases. | `server/src/validate.ts` lines 25–30 allow whitespace-only strings (`"   "`), and `Date.parse` at line 78 rolls over invalid calendar dates like `2027-02-31`. Fix: require `value.trim().length > 0` and verify date round-trip if desired. | | |
 
 ### Security checklist
 
-Copy the checklist from `GEMINI.md` here and complete it.
+- [x] No secret, token or personal data in the code, tests, logs or Git history *(checked `git ls-files` and `git grep` for Anthropic token prefixes; `server/.dev.vars` ignored and not opened; Hassan still runs the hidden CMS ID grep)*
+- [x] The Qalam password and session cookie never leave the browser *(Part 1 server never touches Qalam)*
+- [x] `/sync` refuses a missing or wrong device token *(constant-time SHA-256 XOR compare in `auth.ts`, tested)*
+- [ ] `/mcp` refuses a request without a valid sign-in — **N/A** (Part 4)
+- [ ] The device token cannot read data, and the Claude sign-in cannot write it — **N/A** for `/mcp` (Part 4); `/sync` only writes and returns no saved data
+- [ ] Data entering the server is checked for shape and size — **Partial** (see C1, C2, C7)
+- [ ] The extension asks for the fewest permissions and sites possible — **N/A** (Part 2)
+- [x] Text from Qalam is never run as code or treated as instructions *(control chars stripped, no `eval`, formatted for `<routine-fire-payload>`)*
+- [x] Error messages do not reveal secrets or personal data *(static/field-name error strings; generic `401`)*
+- [x] New packages are needed, maintained and spelled correctly *(`wrangler` 4.177.0 and `typescript` 7.1.2, now listed in `server/package.json` `devDependencies`)*
+- [x] Nothing contacts Qalam more often than NUST approved *(server never contacts Qalam)*
 
 ## Duel (only if called)
 

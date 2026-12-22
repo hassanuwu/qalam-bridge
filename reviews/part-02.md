@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** Hassan, save the Qalam pages; then Claude writes the reader
+**Turn:** Claude, answer objections (then Hassan saves the Qalam pages for the reader)
 
 Update the line above whenever you hand over.
 
@@ -62,16 +62,39 @@ Skipped for this part by Hassan's decision (see the process note).
 
 ## Code review (Gemini)
 
-- What was checked:
+- What was checked: every file under `extension/` (`manifest.json`, `popup.html`, `options.html`, `build.mjs`, `package.json`, `tsconfig.json`, all files in `extension/src/`, and `extension/test/`). Confirmed `popup.ts` uses only `textContent` / `replaceChildren` (no `innerHTML`), `background.ts` sends `credentials: "omit"`, `options.ts` never repopulates or echoes `deviceToken`, `scrape.ts` fails closed with `status: "failed"`, and `executeScript` runs in Chrome's default `ISOLATED` world.
 - Tests run by Gemini, with output:
+
+```text
+npm --prefix extension test: 9 pass, 0 fail (364.9582ms)
+npm --prefix extension run check: tsc passed (exit 0)
+npm --prefix extension run build: dist/background.js (2.7kb), options.js (1.1kb), popup.js (1.0kb), scrape.js (1.2kb)
+```
 
 | # | Level | Objection | Evidence | Claude's answer | Result |
 | --- | --- | --- | --- | --- | --- |
-| C1 | | | | | |
+| C1 | Major | `https://*.workers.dev/*` allows any Cloudflare user's Worker to receive the device token on a typo or bad URL. | `extension/static/manifest.json` line 7 grants `https://*.workers.dev/*` and `extension/src/server-url.ts` line 12 accepts any `*.workers.dev` hostname. Also `server-url.ts` does not reject userinfo, paths, query strings, or hashes (`new URL("/sync", serverUrl)` silently strips them). Fix: narrow both to the exact deployed Worker hostname before real use (hard gate at deploy time), and require `url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password` (or store `url.origin`). | | |
+| C2 | Major | `setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })` is fire-and-forget, leaving a race window. | `extension/src/background.ts` line 9 calls `void chrome.storage.local.setAccessLevel(...)` without `await` or `.catch()`, and `options.ts` does not await it before storing `deviceToken`. Fix: call it in `chrome.runtime.onInstalled` AND `await` it in `options.ts` before saving `deviceToken`. | | |
+| C3 | Major | Failed syncs update `"Last sync"` to the current time and wipe the displayed course list. | `extension/src/background.ts` lines 11–14 and 34–52 always save `lastSync.time = new Date().toISOString()` and pass `attendance = undefined` on early errors (missing settings, no Qalam tab). `extension/src/popup.ts` line 12 shows `"Last sync: <just now>"` even after a `401` or network failure and clears previously displayed courses. Fix: keep `lastSuccessTime` separate from `lastAttemptTime`, and preserve the last known `attendance` on early-return errors. | | |
+| C4 | Minor | Whitespace-only device token passes HTML `required` and saves as `""`. | `extension/static/options.html` line 20 uses `required`, which allows `"   "`; `extension/src/options.ts` line 20 saves `deviceToken.value.trim()`, producing `""`. Fix: reject empty-after-trim token with a clear error message. | | |
+| C5 | Minor | Non-object JSON response (e.g. `"null"`) crashes `describeReply`. | `extension/src/reply.ts` lines 4–16 assign `JSON.parse(bodyText)` directly to `body`; `"null"` passes `try/catch` and throws `TypeError` at `body.alert`. Fix: check `parsed !== null && typeof parsed === "object"`. | | |
+| C6 | Minor | Two-step `executeScript`, no in-flight guard, and no `redirect: "error"` or timeout on `fetch`. | `extension/src/background.ts` lines 23–28 leave a `qalamBridge` global in the isolated world and make two `executeScript` calls; reopening the popup allows concurrent syncs; `fetch` at line 42 uses default `redirect: "follow"` and no `AbortSignal.timeout` (MV3 kills fetches >30 s). Fix: return the scrape result from a single `executeScript` call (or add an in-flight flag), set `redirect: "error"`, and add a timeout under 30 s. | | |
+| C7 | Minor | `popup.ts` click handler has no `try ... finally` around `sendMessage`. | `extension/src/popup.ts` lines 21–26 leave `button.disabled = true` with no error message if `chrome.runtime.sendMessage` rejects. Fix: wrap in `try ... catch ... finally`. | | |
+| C8 | Minor | `findQalamTab` can pick a non-attendance Qalam tab. | `extension/src/background.ts` lines 18–20 pick any active Qalam tab across windows or `tabs[0]`, which may be timetable/fees once the reader exists. Fix: match the attendance URL path (or tell the user clearly) when adding the reader. | | |
 
 ### Security checklist
 
-Copy the checklist from `GEMINI.md` here and complete it.
+- [x] No secret, token or personal data in the code, tests, logs or Git history *(options input cleared on save and never repopulated)*
+- [x] The Qalam password and session cookie never leave the browser *(`credentials: "omit"` on `/sync`, no cookie/password APIs used)*
+- [ ] `/sync` refuses a missing or wrong device token — **N/A** (server, reviewed in `reviews/part-01.md`)
+- [ ] `/mcp` refuses a request without a valid sign-in — **N/A** (Part 4)
+- [ ] The device token cannot read data, and the Claude sign-in cannot write it — **N/A** (Part 4)
+- [ ] Data entering the server is checked for shape and size — **N/A** (server, reviewed in `reviews/part-01.md`)
+- [ ] The extension asks for the fewest permissions and sites possible — **Partial** (no `tabs`/`cookies`/`alarms`/`<all_urls>`, good; `https://*.workers.dev/*` must be narrowed to the exact deployed host, see C1)
+- [x] Text from Qalam is never run as code or treated as instructions *(`popup.ts` uses `textContent` and `replaceChildren` only; no `innerHTML` or `eval`)*
+- [x] Error messages do not reveal secrets or personal data
+- [x] New packages are needed, maintained and spelled correctly *(`esbuild` 0.28.2, `typescript` 7.1.2, `@types/chrome` 0.3.10 in `extension/package.json` `devDependencies`)*
+- [x] Nothing contacts Qalam more often than NUST approved *(only manual Sync now button; no `chrome.alarms` yet)*
 
 ## Verdict (Hassan)
 
