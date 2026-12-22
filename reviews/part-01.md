@@ -1,6 +1,6 @@
 # Part 01: The ding
 
-**Turn:** Hassan, read the answers and decide (merge, send back or duel)
+**Turn:** done, merged into `main`
 
 Update the line above whenever you hand over.
 
@@ -166,6 +166,6 @@ npm --prefix server run check: wrangler types && tsc passed (exit 0)
 
 ## Verdict (Hassan)
 
-- Decision: merge / send back / duel
-- Majors accepted, and why:
-- Date:
+- Decision: merge (Hassan, in chat; merged into `main` by Claude on his instruction)
+- Majors accepted, and why: none open. C5 (Minor) moves to Part 2, where the failure alert is built. Still unproven: the phone ding (Part 0 test fires) and a real deploy.
+- Date: 23 December 2026

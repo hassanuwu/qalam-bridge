@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** Hassan, read the answers and decide; and save the Qalam pages for the reader
+**Turn:** first half merged into `main`; next, Hassan saves the Qalam pages and Claude writes the reader
 
 Update the line above whenever you hand over.
 
@@ -102,6 +102,6 @@ npm --prefix extension run build: dist/background.js (2.7kb), options.js (1.1kb)
 
 ## Verdict (Hassan)
 
-- Decision: merge / send back / duel
-- Majors accepted, and why:
-- Date:
+- Decision: merge (Hassan, in chat; merged into `main` by Claude on his instruction)
+- Majors accepted, and why: none open. C8 (Minor) waits for the reader. This merges the extension shell only; the attendance reader is the second half of Part 2.
+- Date: 23 December 2026
