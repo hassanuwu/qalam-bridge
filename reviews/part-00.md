@@ -70,7 +70,7 @@ $ git ls-files   (env files)
 ```
 
 - Found while testing: the first version of the secret search matched its own text in this file (the bare prefixes). Changed to whole-token shapes; a check with two fake tokens and the two bare prefixes matched only the fake tokens.
-- Not tested: the ding test (needs Hassan's token), the checks after the Qalam pages are saved, and the private GitHub repository (Hassan creates it). `samples/private/README.md` already existed; Claude did not open it and left it out of the commit until Hassan confirms what it says.
+- Not tested: the ding test (needs Hassan's token), the checks after the Qalam pages are saved, and the private GitHub repository (Hassan creates it). `samples/private/README.md` already existed. Claude did not open it; Hassan confirmed in chat that it holds no personal details, and it was committed in the second commit after the secret search found nothing in it.
 
 ## Code review (Gemini)
 
