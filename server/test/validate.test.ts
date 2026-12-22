@@ -48,4 +48,7 @@ test("error message too long", () => {
 
 test("unknown field", () => rejects(JSON.stringify({ ...good, name: "someone" }), /unknown field "name"/));
 test("time without offset", () => rejects(JSON.stringify({ ...good, last_synced: "2027-01-07T10:15:00" }), /offset/));
+test("course name of only spaces", () => rejects(withCourse({ course: "   ", attended: 1, total: 1 }), /not only spaces/));
+test("31 February", () => rejects(JSON.stringify({ ...good, last_synced: "2027-02-31T10:00:00+05:00" }), /ISO 8601/));
+test("29 February in a leap year passes", () => assert.equal(parseSnapshot(JSON.stringify({ ...good, last_synced: "2028-02-29T10:00:00+05:00" })).last_synced, "2028-02-29T10:00:00+05:00"));
 test("unknown status", () => rejects(JSON.stringify({ ...good, attendance: { status: "maybe" } }), /"ok" or "failed"/));

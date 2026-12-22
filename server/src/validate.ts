@@ -8,6 +8,12 @@ const MAX_CLASSES = 1000;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
+// Date.parse rolls 31 February over into March, so the day is checked against the month.
+function realCalendarDay(time: string): boolean {
+  const [year, month, day] = time.slice(0, 10).split("-").map(Number) as [number, number, number];
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
 function fail(message: string): never {
   throw new InvalidSnapshot(message);
 }
@@ -23,8 +29,8 @@ function onlyKeys(value: Record<string, unknown>, keys: string[], where: string)
 }
 
 function text(value: unknown, max: number, where: string): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > max || CONTROL_CHARS.test(value)) {
-    fail(`${where}: must be 1 to ${max} characters with no control characters`);
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > max || CONTROL_CHARS.test(value)) {
+    fail(`${where}: must be 1 to ${max} characters, not only spaces, with no control characters`);
   }
   return value;
 }
@@ -75,7 +81,7 @@ export function parseSnapshot(body: string): Snapshot {
   if (!isObject(value)) fail("snapshot: must be an object");
   onlyKeys(value, ["last_synced", "attendance"], "snapshot");
   const lastSynced = text(value.last_synced, 40, "last_synced");
-  if (!ISO_TIME.test(lastSynced) || Number.isNaN(Date.parse(lastSynced))) {
+  if (!ISO_TIME.test(lastSynced) || !realCalendarDay(lastSynced) || Number.isNaN(Date.parse(lastSynced))) {
     fail("last_synced: must be an ISO 8601 time with an offset");
   }
   return { last_synced: lastSynced, attendance: attendance(value.attendance) };

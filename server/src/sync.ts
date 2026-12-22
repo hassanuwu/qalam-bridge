@@ -18,6 +18,7 @@ export type SyncEnv = AlertEnv & {
 };
 
 const MAX_BODY_BYTES = 64 * 1024;
+const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const SNAPSHOT_KEY = "snapshot";
 const PENDING_KEY = "pending_alert";
 
@@ -26,19 +27,31 @@ function json(status: number, body: object): Response {
 }
 
 export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof fetch): Promise<Response> {
+  if (!env.CLAUDE_TASK_URL || !env.CLAUDE_TASK_TOKEN) {
+    throw new Error("CLAUDE_TASK_URL and CLAUDE_TASK_TOKEN secrets must be set");
+  }
   if (!(await deviceTokenMatches(request.headers.get("Authorization"), env.DEVICE_TOKEN))) {
     return json(401, { error: "wrong or missing device token" });
   }
 
+  // Checked before reading, so a large body is never loaded. HTTP framing holds the body to this length.
+  const length = request.headers.get("Content-Length");
+  if (length === null || !/^\d+$/.test(length)) return json(411, { error: "Content-Length header is required" });
+  if (Number(length) > MAX_BODY_BYTES) return json(413, { error: "body is over 64 KB" });
   const body = await request.arrayBuffer();
-  if (body.byteLength > MAX_BODY_BYTES) return json(413, { error: "body is over 64 KB" });
 
   let snapshot: Snapshot;
   try {
-    snapshot = parseSnapshot(new TextDecoder().decode(body));
+    snapshot = parseSnapshot(new TextDecoder("utf-8", { fatal: true }).decode(body));
   } catch (error) {
     if (error instanceof InvalidSnapshot) return json(400, { error: error.message });
+    if (error instanceof TypeError) return json(400, { error: "body is not valid UTF-8" });
     throw error;
+  }
+
+  // A future time would block every later sync with 409, so it is refused.
+  if (Date.parse(snapshot.last_synced) > Date.now() + FUTURE_TOLERANCE_MS) {
+    return json(400, { error: "last_synced is in the future" });
   }
 
   const savedText = await env.QALAM_KV.get(SNAPSHOT_KEY);

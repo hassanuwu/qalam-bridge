@@ -18,6 +18,7 @@ export async function fireAlert(env: AlertEnv, text: string, fetchFn: typeof fet
       },
       body: JSON.stringify({ text }),
     });
+    await response.body?.cancel(); // the body is not needed; release the connection
     return response.status;
   } catch {
     return 0; // network failure: the caller keeps the alert pending
