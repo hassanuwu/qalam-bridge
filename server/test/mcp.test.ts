@@ -1,0 +1,101 @@
+// Part 4: what Claude is told, the passphrase check, the consent page, and the /mcp tools end to end.
+import assert from "node:assert/strict";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { test } from "node:test";
+import type { Snapshot } from "../../shared/snapshot.ts";
+import { clientAllowed, consentPage } from "../src/consent-page.ts";
+import { handleMcp } from "../src/mcp.ts";
+import { passphraseMatches } from "../src/passphrase.ts";
+import { attendanceReport, syncStatusReport } from "../src/report.ts";
+
+// Workers has crypto.subtle.timingSafeEqual; Node does not.
+Object.assign(crypto.subtle, {
+  timingSafeEqual: (a: ArrayBuffer, b: ArrayBufferView) =>
+    a.byteLength === b.byteLength && timingSafeEqual(new Uint8Array(a), new Uint8Array(b.buffer, b.byteOffset, b.byteLength)),
+});
+
+const NOW = Date.parse("2026-12-23T22:00:00+05:00");
+const snapshot: Snapshot = {
+  last_synced: "2026-12-23T21:22:20+05:00",
+  attendance: {
+    status: "ok",
+    data: [
+      { course: "Machine Learning (Lab)", attended: 8, total: 12 },
+      { course: "Machine Learning (Lecture)", attended: 28, total: 39 },
+      { course: "Probability & Statistics for Engineers (Lecture)", attended: 29, total: 35 },
+    ],
+  },
+};
+
+test("one course: both sections with the numbers and the sync time", () => {
+  const text = attendanceReport(snapshot, null, "machine learning", NOW);
+  assert.match(text, /Machine Learning \(Lab\): 8\/12, 66%\. Below 75%: attend the next 4 in a row\./);
+  assert.match(text, /Machine Learning \(Lecture\): 28\/39, 71%\. Below 75%: attend the next 5 in a row\./);
+  assert.doesNotMatch(text, /Probability/);
+  assert.match(text, /Last sync: 2026-12-23T21:22:20\+05:00 \(under an hour ago\)\./);
+  assert.doesNotMatch(text, /WARNING/);
+});
+
+test("a course not taken: says so and lists the real ones", () => {
+  assert.match(attendanceReport(snapshot, null, "Thermodynamics", NOW), /No course matching "Thermodynamics" in the synced data\. The courses are: Machine Learning \(Lab\); /);
+});
+
+test("data older than a day is flagged as old", () => {
+  assert.match(attendanceReport(snapshot, null, undefined, NOW + 2 * 24 * 3600_000), /48 hours ago\)\. WARNING: this data is more than a day old/);
+});
+
+test("a failing reader is flagged, and no data yet is said plainly", () => {
+  assert.match(syncStatusReport(snapshot, "2026-12-22T10:00:00+05:00", NOW), /WARNING: the latest syncs could not read attendance/);
+  assert.equal(attendanceReport(null, null, undefined, NOW), "No attendance has been synced yet. Open Qalam and press Sync now.");
+});
+
+test("passphrase: right one matches with any case and spacing, wrong one does not", async () => {
+  const hash = createHash("sha256").update("apple banana cherry delta echo fox golf hotel").digest("hex");
+  assert.equal(await passphraseMatches("  Apple banana  CHERRY delta echo fox golf hotel ", hash), true);
+  assert.equal(await passphraseMatches("apple banana cherry delta echo fox golf", hash), false);
+  await assert.rejects(passphraseMatches("x", ""), /OWNER_PASSPHRASE_HASH/);
+});
+
+test("only Claude's own sign-in addresses may start the flow", () => {
+  assert.equal(clientAllowed("https://claude.ai/oauth/mcp-oauth-client-metadata"), true);
+  for (const bad of [null, "", "not a url", "http://claude.ai/x", "https://claude.ai.evil.com/x", "https://evil.com/claude.ai"]) {
+    assert.equal(clientAllowed(bad), false, String(bad));
+  }
+});
+
+test("the consent page escapes everything the client chose", () => {
+  const page = consentPage(
+    { clientId: "x", clientName: '<script>alert(1)</script>', clientDomain: 'claude.ai"', redirectUri: "x", redirectHost: "<b>h</b>", redirectIsLoopback: false, scope: ["<i>s</i>"] },
+    '"><script>',
+  );
+  assert.doesNotMatch(page, /<script>|<b>h|<i>s/);
+  assert.match(page, /&#60;script&#62;alert\(1\)&#60;\/script&#62;/);
+});
+
+// The MCP tools through the real SDK transport, with KV faked.
+function env(values: Record<string, string>) {
+  return { QALAM_KV: { get: async (key: string) => values[key] ?? null } } as unknown as Cloudflare.Env;
+}
+async function rpc(method: string, params: object, values: Record<string, string>) {
+  const response = await handleMcp(
+    new Request("https://x/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }),
+    env(values),
+  );
+  assert.equal(response.status, 200);
+  return (await response.json()) as { result: { tools?: { name: string; annotations?: object }[]; content?: { text: string }[] } };
+}
+
+test("/mcp lists exactly the two read-only tools", async () => {
+  const { result } = await rpc("tools/list", {}, {});
+  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_sync_status"]);
+  for (const tool of result.tools!) assert.deepEqual(tool.annotations, { readOnlyHint: true, openWorldHint: false });
+});
+
+test("/mcp get_attendance answers from the saved snapshot", async () => {
+  const { result } = await rpc("tools/call", { name: "get_attendance", arguments: { course: "probability" } }, { snapshot: JSON.stringify(snapshot) });
+  assert.match(result.content![0]!.text, /^Probability & Statistics for Engineers \(Lecture\): 29\/35, 82%\. Can miss 3 more\./);
+});

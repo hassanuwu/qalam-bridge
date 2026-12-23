@@ -3,12 +3,13 @@
   "name": "qalam-bridge",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // Required by the OAuth provider for Client ID Metadata Documents: outbound fetches reach only public addresses.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   // 14:00 UTC is 19:00 in Karachi, after the last class, Monday to Friday.
   "triggers": { "crons": ["0 14 * * MON-FRI"] },
   "kv_namespaces": [
-    {
-      "binding": "QALAM_KV",
-      "id": "dea74d4ec6de497995ad870da245b9d8"
-    }
+    { "binding": "QALAM_KV", "id": "dea74d4ec6de497995ad870da245b9d8" },
+    // Sign-in data for /mcp (grants and tokens), kept apart from the attendance.
+    { "binding": "OAUTH_KV", "id": "3ebe9cc604c04595b6955cf469c399cc" }
   ]
 }
