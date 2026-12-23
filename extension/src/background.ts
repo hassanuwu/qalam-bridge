@@ -26,7 +26,7 @@ async function findQalamTab(): Promise<chrome.tabs.Tab | undefined> {
 }
 
 // scrape.js ends with `qalamBridge.run();`, so one injection returns the reader's result.
-async function readAttendance(tabId: number): Promise<ReadResult> {
+async function readQalam(tabId: number): Promise<ReadResult> {
   const [injection] = await chrome.scripting.executeScript({ target: { tabId }, files: ["scrape.js"] });
   return injection!.result as ReadResult;
 }
@@ -39,9 +39,10 @@ async function syncNow(): Promise<string> {
   const tab = await findQalamTab();
   if (tab?.id === undefined) return finish("Open any Qalam page and sign in, then press Sync now.");
 
-  const attendance = await readAttendance(tab.id);
-  if (attendance === "signed-out") return finish("Please sign in to Qalam, then press Sync now.");
-  const snapshot: Snapshot = { last_synced: new Date().toISOString(), attendance };
+  const read = await readQalam(tab.id);
+  if (read === "signed-out") return finish("Please sign in to Qalam, then press Sync now.");
+  const { attendance } = read;
+  const snapshot: Snapshot = { last_synced: new Date().toISOString(), ...read };
   let response: Response;
   try {
     response = await fetch(new URL("/sync", serverUrl), {

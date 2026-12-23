@@ -7,7 +7,7 @@ import type { SyncEnv } from "./sync.ts";
 export const WARNED_KEY = "nosync_warned";
 
 // Pakistan has no daylight saving, so a fixed +05:00 gives the Karachi date.
-function karachiDate(ms: number): string {
+export function karachiDate(ms: number): string {
   return new Date(ms + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 

@@ -1,10 +1,17 @@
 // Checks a /sync body. This is the only place data from outside enters the server.
-import type { CourseAttendance, Section, Snapshot } from "../../shared/snapshot.ts";
+import type { ClassSlot, CourseAttendance, Fee, Mark, Notice, Section, Snapshot } from "../../shared/snapshot.ts";
 
 export class InvalidSnapshot extends Error {}
 
 const MAX_COURSES = 30;
 const MAX_CLASSES = 1000;
+const MAX_MARKS = 500;
+const MAX_SCORE = 1000;
+const MAX_FEES = 100;
+const MAX_AMOUNT = 10_000_000;
+const MAX_SLOTS = 100;
+const MAX_NOTICES = 30;
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -42,8 +49,14 @@ function count(value: unknown, where: string): number {
   return value;
 }
 
-function course(value: unknown, index: number): CourseAttendance {
-  const where = `attendance.data[${index}]`;
+function score(value: unknown, where: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_SCORE) {
+    fail(`${where}: must be a number from 0 to ${MAX_SCORE}`);
+  }
+  return value;
+}
+
+function course(value: unknown, where: string): CourseAttendance {
   if (!isObject(value)) fail(`${where}: must be an object`);
   onlyKeys(value, ["course", "attended", "total"], where);
   const result = {
@@ -55,21 +68,96 @@ function course(value: unknown, index: number): CourseAttendance {
   return result;
 }
 
-function attendance(value: unknown): Section<CourseAttendance[]> {
-  if (!isObject(value)) fail("attendance: must be an object");
+function mark(value: unknown, where: string): Mark {
+  if (!isObject(value)) fail(`${where}: must be an object`);
+  onlyKeys(value, ["course", "assessment", "max", "obtained", "average"], where);
+  return {
+    course: text(value.course, 80, `${where}.course`),
+    assessment: text(value.assessment, 80, `${where}.assessment`),
+    max: score(value.max, `${where}.max`),
+    obtained: score(value.obtained, `${where}.obtained`),
+    average: score(value.average, `${where}.average`),
+  };
+}
+
+function day(value: unknown, where: string): string {
+  const date = text(value, 10, where);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !realCalendarDay(date)) fail(`${where}: must be a date YYYY-MM-DD`);
+  return date;
+}
+
+function fee(value: unknown, where: string): Fee {
+  if (!isObject(value)) fail(`${where}: must be an object`);
+  onlyKeys(value, ["term", "kind", "due", "amount", "status", "paid"], where);
+  if (typeof value.amount !== "number" || !Number.isFinite(value.amount) || value.amount < 0 || value.amount > MAX_AMOUNT) {
+    fail(`${where}.amount: must be a number from 0 to ${MAX_AMOUNT}`);
+  }
+  return {
+    term: text(value.term, 40, `${where}.term`),
+    kind: text(value.kind, 40, `${where}.kind`),
+    due: day(value.due, `${where}.due`),
+    amount: value.amount,
+    status: text(value.status, 40, `${where}.status`),
+    paid: value.paid === null ? null : day(value.paid, `${where}.paid`),
+  };
+}
+
+function clock(value: unknown, where: string): string {
+  const time = text(value, 5, where);
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) fail(`${where}: must be a time HH:MM`);
+  return time;
+}
+
+function slot(value: unknown, where: string): ClassSlot {
+  if (!isObject(value)) fail(`${where}: must be an object`);
+  onlyKeys(value, ["day", "start", "end", "course", "code", "kind", "room", "teacher"], where);
+  const day = text(value.day, 10, `${where}.day`);
+  if (!DAYS.includes(day)) fail(`${where}.day: must be a weekday name`);
+  return {
+    day,
+    start: clock(value.start, `${where}.start`),
+    end: clock(value.end, `${where}.end`),
+    course: text(value.course, 80, `${where}.course`),
+    code: text(value.code, 20, `${where}.code`),
+    kind: text(value.kind, 20, `${where}.kind`),
+    room: text(value.room, 60, `${where}.room`),
+    teacher: text(value.teacher, 60, `${where}.teacher`),
+  };
+}
+
+// Notice text is written by other people. It is stored and shown only as text; tools and alerts mark it as data.
+function notice(value: unknown, where: string): Notice {
+  if (!isObject(value)) fail(`${where}: must be an object`);
+  onlyKeys(value, ["date", "title", "text"], where);
+  const date = text(value.date, 19, `${where}.date`);
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(date) || !realCalendarDay(date)) fail(`${where}.date: must be YYYY-MM-DD HH:MM:SS`);
+  return { date, title: text(value.title, 200, `${where}.title`), text: text(value.text, 1000, `${where}.text`) };
+}
+
+type ListRule<T> = { min: number; max: number; noun: string; item: (value: unknown, where: string) => T; key: (item: T) => string };
+
+function section<T>(value: unknown, name: string, rule: ListRule<T>): Section<T[]> {
+  if (!isObject(value)) fail(`${name}: must be an object`);
   if (value.status === "failed") {
-    onlyKeys(value, ["status", "error"], "attendance");
-    return { status: "failed", error: text(value.error, 200, "attendance.error") };
+    onlyKeys(value, ["status", "error"], name);
+    return { status: "failed", error: text(value.error, 200, `${name}.error`) };
   }
-  if (value.status !== "ok") fail('attendance.status: must be "ok" or "failed"');
-  onlyKeys(value, ["status", "data"], "attendance");
-  if (!Array.isArray(value.data) || value.data.length === 0 || value.data.length > MAX_COURSES) {
-    fail(`attendance.data: must list 1 to ${MAX_COURSES} courses`);
+  if (value.status !== "ok") fail(`${name}.status: must be "ok" or "failed"`);
+  onlyKeys(value, ["status", "data"], name);
+  if (!Array.isArray(value.data) || value.data.length < rule.min || value.data.length > rule.max) {
+    fail(`${name}.data: must list ${rule.min} to ${rule.max} ${rule.noun}s`);
   }
-  const data = value.data.map(course);
-  if (new Set(data.map((c) => c.course)).size !== data.length) fail("attendance.data: duplicate course");
+  const data = value.data.map((item, i) => rule.item(item, `${name}.data[${i}]`));
+  if (new Set(data.map(rule.key)).size !== data.length) fail(`${name}.data: duplicate ${rule.noun}`);
   return { status: "ok", data };
 }
+
+const ATTENDANCE: ListRule<CourseAttendance> = { min: 1, max: MAX_COURSES, noun: "course", item: course, key: (c) => c.course };
+// No marks at all is real early in a term, so results may be an empty list.
+const FEES: ListRule<Fee> = { min: 0, max: MAX_FEES, noun: "fee", item: fee, key: (f) => `${f.term}|${f.kind}|${f.due}` };
+const TIMETABLE: ListRule<ClassSlot> = { min: 0, max: MAX_SLOTS, noun: "class", item: slot, key: (c) => `${c.day}|${c.start}|${c.code}` };
+const NOTICES: ListRule<Notice> = { min: 0, max: MAX_NOTICES, noun: "notice", item: notice, key: (n) => `${n.date}|${n.title}` };
+const RESULTS: ListRule<Mark> = { min: 0, max: MAX_MARKS, noun: "mark", item: mark, key: (m) => `${m.course}|${m.assessment}` };
 
 export function parseSnapshot(body: string): Snapshot {
   let value: unknown;
@@ -79,10 +167,15 @@ export function parseSnapshot(body: string): Snapshot {
     fail("body is not valid JSON");
   }
   if (!isObject(value)) fail("snapshot: must be an object");
-  onlyKeys(value, ["last_synced", "attendance"], "snapshot");
+  onlyKeys(value, ["last_synced", "attendance", "results", "fees", "timetable", "notices"], "snapshot");
   const lastSynced = text(value.last_synced, 40, "last_synced");
   if (!ISO_TIME.test(lastSynced) || !realCalendarDay(lastSynced) || Number.isNaN(Date.parse(lastSynced))) {
     fail("last_synced: must be an ISO 8601 time with an offset");
   }
-  return { last_synced: lastSynced, attendance: attendance(value.attendance) };
+  const snapshot: Snapshot = { last_synced: lastSynced, attendance: section(value.attendance, "attendance", ATTENDANCE) };
+  if (value.results !== undefined) snapshot.results = section(value.results, "results", RESULTS);
+  if (value.fees !== undefined) snapshot.fees = section(value.fees, "fees", FEES);
+  if (value.timetable !== undefined) snapshot.timetable = section(value.timetable, "timetable", TIMETABLE);
+  if (value.notices !== undefined) snapshot.notices = section(value.notices, "notices", NOTICES);
+  return snapshot;
 }

@@ -66,32 +66,67 @@ function serve(pages: Record<string, string>) {
     path in pages ? new Response(pages[path]) : new Response("", { status: 404 })) as typeof fetch;
 }
 
-test("run fails the section when Qalam does not serve a course page", async () => {
-  serve({ "/student/attendance": html("attendance-overview.html") });
-  assert.deepEqual(await run(), {
-    status: "failed",
-    error: "Qalam answered 404 for /student/course/attendance/2316249",
-  });
-});
-
-test("run returns all sections when every page reads", async () => {
-  const pages: Record<string, string> = { "/student/attendance": html("attendance-overview.html") };
-  for (const id of [2316249, 2316246, 2316245, 2316248, 2316247]) {
-    // Only two course pages were saved; the others reuse them with the course name changed.
+const IDS = [2316249, 2316246, 2316245, 2316248, 2316247];
+// Only some pages were saved; the other courses reuse them with the course name changed.
+function allPages(): Record<string, string> {
+  const pages: Record<string, string> = { "/student/attendance": html("attendance-overview.html"), "/student/invoices": html("fees.html"), "/student/class/schedule": html("timetable.html"), "/student/notifications": html("notices.html") };
+  for (const id of IDS) {
     const source = id === 2316246 ? html("attendance-2316246.html") : html("attendance-2316245.html");
     pages[`/student/course/attendance/${id}`] = id === 2316245 || id === 2316246 ? source : source.replaceAll("Signals And Systems", `Course ${id}`);
+    pages[`/student/course/gradebook/${id}`] = html("gradebook-2316246.html").replaceAll("Machine Learning", `Course ${id}`);
   }
-  serve(pages);
+  return pages;
+}
+
+test("run reads attendance and grade books into their own sections", async () => {
+  serve(allPages());
   const result = await run();
-  assert.ok(result !== "signed-out" && result.status === "ok");
-  assert.equal(result.data.length, 10);
-  assert.deepEqual(result.data.slice(2, 4), [
+  assert.ok(result !== "signed-out" && result.attendance.status === "ok" && result.results.status === "ok");
+  assert.equal(result.attendance.data.length, 10);
+  assert.deepEqual(result.attendance.data.slice(2, 4), [
     { course: "Machine Learning (Lab)", attended: 8, total: 12 },
     { course: "Machine Learning (Lecture)", attended: 28, total: 39 },
   ]);
+  assert.equal(result.results.data.length, 45);
+  assert.deepEqual(result.results.data[9], { course: "Course 2316246 (Lecture)", assessment: "Quiz 1", max: 10, obtained: 4.5, average: 6.72 });
+  assert.ok(result.fees.status === "ok" && result.fees.data.length === 7);
+  assert.ok(result.timetable.status === "ok" && result.timetable.data.length === 16);
+  assert.ok(result.notices.status === "ok" && result.notices.data.length === 1);
+});
+
+test("a missing invoices page fails only the fees section", async () => {
+  const pages = allPages();
+  delete pages["/student/invoices"];
+  serve(pages);
+  const result = await run();
+  assert.ok(result !== "signed-out" && result.attendance.status === "ok" && result.results.status === "ok");
+  assert.deepEqual(result.fees, { status: "failed", error: "Qalam answered 404 for /student/invoices" });
+});
+
+test("a missing grade book fails only the results section", async () => {
+  const pages = allPages();
+  delete pages["/student/course/gradebook/2316248"];
+  serve(pages);
+  const result = await run();
+  assert.ok(result !== "signed-out");
+  assert.equal(result.attendance.status, "ok");
+  assert.deepEqual(result.results, { status: "failed", error: "Qalam answered 404 for /student/course/gradebook/2316248" });
+});
+
+test("no course list: both sections fail with the same reason", async () => {
+  serve({ "/student/attendance": "<html><body>nothing</body></html>" });
+  const failed = { status: "failed", error: "No courses found on the Qalam attendance page" };
+  assert.deepEqual(await run(), { attendance: failed, results: failed, fees: { status: "failed", error: "Qalam answered 404 for /student/invoices" }, timetable: { status: "failed", error: "Qalam answered 404 for /student/class/schedule" }, notices: { status: "failed", error: "Qalam answered 404 for /student/notifications" } });
 });
 
 test("run stops with signed-out when Qalam sends its login page", async () => {
   serve({ "/student/attendance": html("login.html") });
+  assert.equal(await run(), "signed-out");
+});
+
+test("signed out halfway (a grade book answers with the login page): signed-out, nothing sent", async () => {
+  const pages = allPages();
+  pages["/student/course/gradebook/2316245"] = html("login.html");
+  serve(pages);
   assert.equal(await run(), "signed-out");
 });

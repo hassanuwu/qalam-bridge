@@ -14,10 +14,10 @@ Finish one section before starting the next:
 
 ## Order
 
-- [ ] Results: `get_results`, ding on a new or changed result
-- [ ] Fees: `get_fees`, reminder 3 days and 1 day before the due date
-- [ ] Timetable: `get_timetable`
-- [ ] Notices: `get_notices`, ding on a new notice
+- [x] Results: `get_results`, ding on a new or changed result
+- [x] Fees: `get_fees`, reminder 3 days and 1 day before the due date
+- [x] Timetable: `get_timetable`
+- [x] Notices: `get_notices`, ding on a new notice
 
 Fee reminders come from the Worker's daily Cron Trigger, which fires the alert only 3 days and 1 day before the due date, so they work with the laptop off.
 
