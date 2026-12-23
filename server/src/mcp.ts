@@ -59,7 +59,7 @@ function buildServer(env: Cloudflare.Env): McpServer {
     "get_timetable",
     {
       description: `The student's weekly class timetable from Qalam: day, start and end time, course code and name, lecture or lab, room and teacher. ${DATA_NOTE}`,
-      inputSchema: { day: z.string().max(20).optional().describe("A weekday, e.g. 'Monday'. Leave out for the whole week.") },
+      inputSchema: { day: z.string().max(20).optional().describe("'today', 'tomorrow' or a weekday such as 'Monday'. Leave out for the whole week.") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ day }) => {

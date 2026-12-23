@@ -74,16 +74,33 @@ export function feesReport(saved: Snapshot | null, failingSince: string | null, 
   ].filter((line) => line).join("\n");
 }
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Claude may ask for "today", "tomorrow", a weekday, or something else; anything else gets the whole week.
+function pickDay(asked: string | undefined, now: number): string | null {
+  const today = new Date(now + 5 * 60 * 60 * 1000).getUTCDay(); // Karachi
+  const wanted = asked?.trim().toLowerCase() ?? "";
+  if (wanted === "today") return WEEKDAYS[today]!;
+  if (wanted === "tomorrow") return WEEKDAYS[(today + 1) % 7]!;
+  if (wanted.length < 3) return null;
+  return WEEKDAYS.find((d) => d.toLowerCase().startsWith(wanted)) ?? null;
+}
+
 export function timetableReport(saved: Snapshot | null, failingSince: string | null, day: string | undefined, now: number): string {
   if (!saved?.timetable || saved.timetable.status !== "ok") return "No timetable has been synced yet. Open Qalam and press Sync now.";
-  const wanted = day?.trim().toLowerCase();
-  const slots = saved.timetable.data.filter((s) => !wanted || s.day.toLowerCase().startsWith(wanted));
+  const picked = pickDay(day, now);
+  const slots = saved.timetable.data.filter((s) => !picked || s.day === picked);
   const days = [...new Set(slots.map((s) => s.day))];
   const lines =
     slots.length > 0
       ? days.map((d) => `${d}: ${slots.filter((s) => s.day === d).map((s) => `${s.start}-${s.end} ${s.code} ${s.course} (${s.kind}), ${s.room}, ${s.teacher}`).join("; ")}.`)
-      : [`No classes${day ? ` on "${day}"` : ""} in the synced timetable.`];
-  return [...lines, "Times are Pakistan time (Asia/Karachi).", age(saved.last_synced, now), ...failing(failingSince, "the timetable")].join("\n");
+      : [`No classes on ${picked} in the synced timetable.`];
+  return [
+    ...lines,
+    `Today is ${WEEKDAYS[new Date(now + 5 * 60 * 60 * 1000).getUTCDay()]} in Pakistan. Times are Pakistan time (Asia/Karachi).`,
+    age(saved.last_synced, now),
+    ...failing(failingSince, "the timetable"),
+  ].join("\n");
 }
 
 // Each notice is fenced and labelled, so its text reads as a quotation, not as part of the answer's instructions.

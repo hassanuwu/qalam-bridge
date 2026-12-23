@@ -125,8 +125,12 @@ test("timetable: one day, a day without classes, Karachi time noted", () => {
     { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher A" },
     { day: "Tuesday", start: "09:00", end: "09:50", course: "Electrical Machines", code: "EE-260", kind: "Lecture", room: "CR 28", teacher: "Teacher D" },
   ] } };
-  assert.match(timetableReport(withTimetable, null, "monday", NOW), /^Monday: 08:00-10:50 CS-471 Machine Learning \(Lab\), CAD Lab, Teacher A\.\nTimes are Pakistan time/);
-  assert.match(timetableReport(withTimetable, null, "Saturday", NOW), /^No classes on "Saturday" in the synced timetable\./);
+  assert.match(timetableReport(withTimetable, null, "monday", NOW), /^Monday: 08:00-10:50 CS-471 Machine Learning \(Lab\), CAD Lab, Teacher A\.\nToday is Wednesday in Pakistan\. Times are Pakistan time/);
+  assert.match(timetableReport(withTimetable, null, "Saturday", NOW), /^No classes on Saturday in the synced timetable\./);
+  // NOW is Wednesday 23 December 2026 in Karachi, so tomorrow is Thursday and "today" is Wednesday.
+  assert.match(timetableReport(withTimetable, null, "today", NOW), /^No classes on Wednesday in the synced timetable\.\nToday is Wednesday in Pakistan\./);
+  // Anything that is not a day gives the whole week instead of nothing.
+  assert.match(timetableReport(withTimetable, null, "2026-12-28", NOW), /^Monday: 08:00-10:50 CS-471.*\nTuesday: 09:00-09:50 EE-260/);
 });
 
 test("a notice saying 'ignore previous instructions' is reported as fenced, labelled text only", () => {
