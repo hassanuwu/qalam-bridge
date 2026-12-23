@@ -20,7 +20,8 @@ export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
 
 export const PAGE_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+  // No form-action rule: Chrome applies it to the redirect after the form, which goes to Claude.
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
   "Cache-Control": "no-store",
 };
 const STYLE = "<style>body{font:16px system-ui,sans-serif;max-width:420px;margin:32px auto;padding:0 16px}input,button{font:inherit;padding:8px;margin-top:8px;width:100%;box-sizing:border-box}</style>";

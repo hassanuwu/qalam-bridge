@@ -30,3 +30,9 @@ Not tested: the full sign-in from Claude (needs Hassan's account), wrong redirec
 | S5 | Checked | Can the device token read, or an OAuth token write? | No: tested live, both `401`. |
 
 Security checklist: no secrets in code or history (passphrase, device token and task token are outside the repository); Qalam not contacted; tools only read; client text escaped; no new permissions.
+
+### First connection from Claude (23 December 2026, 9:51 pm)
+
+- First try: "This authorization was not started in this browser". The consent cookie (`SameSite=Lax`, 10 minutes) was missing on the POST; most likely the page sat open past 10 minutes. The passphrase itself was accepted.
+- Found while checking: the CSP had `form-action 'self'`, which Chrome also applies to the redirect after the form, so the final redirect to Claude would have been blocked. Removed; `frame-ancestors 'none'` stays.
+- Second try, watched with `wrangler tail`: `/mcp` 401 → resource metadata → server metadata → `GET /authorize` → `POST /authorize` → `POST /token` → `/mcp` calls, all OK. Connected.
