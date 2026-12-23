@@ -22,3 +22,9 @@
 | R1 | Minor | History is written after the snapshot; if that write fails, one history entry is missing. | Accepted: history is for checking afterwards, never for alerts. |
 | R2 | Checked | KV writes a day. | About 1 to 3 per check plus 2 per change: far under 1,000. |
 | R3 | Minor | Teacher names stay in older commits. | Private repo. Before going public, rewrite history or start a fresh repository. |
+
+## Part 8 so far (same branch)
+
+- `README.md` rewritten: what it does, the six tools, setup from scratch (server address, KV, scheduled task with a general prompt, secrets, deploy, extension, connector), commands.
+- `.env.example`: removed `MCP_RESOURCE`, which is now a constant in `server/src/config.ts`.
+- Not done, needs Hassan or time: following the README from scratch, the demo video with fake data, the measurements (a week of use), the project report.
