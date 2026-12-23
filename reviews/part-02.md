@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** reader built on `claude/part-02-reader` and self-reviewed; Hassan loads the extension and presses Sync now once, then decides the merge
+**Turn:** all of Part 2 merged into `main`; next, deploy the server (Cloudflare account), load the extension, one real Sync now (S5) and the phone ding
 
 Update the line above whenever you hand over.
 
@@ -192,3 +192,9 @@ Self-review verdict: ready for Hassan's decision after one real Sync now in Chro
 ### Live check (23 December 2026)
 
 Hassan ran the reader's logic (hand-copied into one function, same selectors) on live Qalam through Claude in Chrome: `status: "ok"`, 8 sections from 5 courses, no login page or block. Every count equals `qalam_data.json`, including the three courses with no saved page (EE-326 29/35; EE-260 Lecture 36/44, Lab 6/14; OHS-101 9/10), so the Lecture-only courses work. S5 (the extension's file injection waiting for the promise) is still open until the first Sync now from the loaded extension.
+
+### Verdict, reader half (Hassan)
+
+- Decision: merge (Hassan, in chat: "yes go ahead"; merged into `main` by Claude)
+- Majors accepted, and why: S5 stays open until the first Sync now from the loaded extension; the fix is ready if it fails.
+- Date: 23 December 2026
