@@ -88,7 +88,7 @@ test("run reads attendance and grade books into their own sections", async () =>
     { course: "Machine Learning (Lecture)", attended: 28, total: 39 },
   ]);
   assert.equal(result.results.data.length, 45);
-  assert.deepEqual(result.results.data[9], { course: "Course 2316246 (Lecture)", assessment: "Quiz 1", max: 10, obtained: 4.5, average: 6.72 });
+  assert.deepEqual(result.results.data[9], { course: "Course 2316246 (Lecture)", assessment: "Quiz 1", max: 10, obtained: 4.5, average: 6.72, type: "Quiz", weight: 10 });
   assert.ok(result.fees.status === "ok" && result.fees.data.length === 7);
   assert.ok(result.timetable.status === "ok" && result.timetable.data.length === 16);
   assert.ok(result.notices.status === "ok" && result.notices.data.length === 1);

@@ -21,7 +21,9 @@ export const LOGIN_FORM = 'form[action="/web/login"]';
 // /student/course/gradebook/{id}: the same tabs and sections as attendance. Each tab reads
 // "Machine Learning (CS-471-Fall-26-...-Lab)": the section is the last part of the code.
 export const GRADEBOOK_PATH = "/student/course/gradebook/";
-export const GRADE_ROW = "table.table_tree > tbody > tr.table-child-row"; // marks; the first one per type holds <th> headings
+export const GRADE_ROW = "table.table_tree > tbody > tr"; // a table-parent-row per assessment type, then its table-child-row marks (the first holds <th> headings)
+export const GRADE_TYPE_ROW = "table-parent-row";
+export const GRADE_WEIGHT = ".uk-badge"; // "10.0 %" inside the type row's link
 
 // /student/invoices: one row per invoice. Columns are found by their heading, never by position.
 export const FEES_PATH = "/student/invoices";

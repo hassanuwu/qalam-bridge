@@ -1,6 +1,6 @@
 // The text Claude gets from the /mcp tools. Pure, so it is tested without a server.
 // Course names come from Qalam: they are data, and the tool descriptions tell Claude so.
-import type { Snapshot } from "../../shared/snapshot.ts";
+import type { Mark, Snapshot } from "../../shared/snapshot.ts";
 import { describeAttendance } from "./sums.ts";
 
 const STALE_MS = 24 * 60 * 60 * 1000;
@@ -40,6 +40,31 @@ export function syncStatusReport(saved: Snapshot | null, failingSince: string | 
   return [age(saved.last_synced, now), ...failing(failingSince)].join("\n");
 }
 
+const round = (n: number) => Math.round(n * 100) / 100;
+
+// "So far" score of one section from its graded marks: each type counts as the average of its graded marks times its weight.
+// shortcut: assumes every type is "Consider Average of All" (true on the saved Grade Points page); a "best of" rule would need that page read.
+function weighted(course: string, all: Mark[]): string[] {
+  const marks = all.filter((m) => m.max > 0);
+  if (marks.length === 0) return [];
+  const types = [...new Set(marks.map((m) => m.type))];
+  if (types.some((t) => t === undefined)) return []; // synced before weights were read
+  let earned = 0, classEarned = 0, graded = 0;
+  const parts = types.map((type) => {
+    const ofType = marks.filter((m) => m.type === type);
+    const weight = ofType[0]!.weight!;
+    const mean = (pick: (m: Mark) => number) => ofType.reduce((sum, m) => sum + pick(m) / m.max, 0) / ofType.length;
+    const mine = mean((m) => m.obtained) * weight;
+    earned += mine;
+    classEarned += mean((m) => m.average) * weight;
+    graded += weight;
+    return `${type} ${weight}% (${ofType.length} graded, ${round(mine)} of ${weight})`;
+  });
+  return [
+    `${course} weightage so far: ${parts.join("; ")}. Total ${round(earned)} out of the ${round(graded)}% graded so far (class average ${round(classEarned)}); ${round(100 - graded)}% is not graded yet.`,
+  ];
+}
+
 export function resultsReport(saved: Snapshot | null, failingSince: string | null, course: string | undefined, now: number): string {
   if (!saved?.results || saved.results.status !== "ok") return "No results have been synced yet. Open Qalam and press Sync now.";
   const all = saved.results.data;
@@ -48,11 +73,15 @@ export function resultsReport(saved: Snapshot | null, failingSince: string | nul
   const courses = [...new Set(found.map((m) => m.course))];
   const lines =
     found.length > 0
-      ? courses.map((c) => `${c}: ${found.filter((m) => m.course === c).map((m) => `${m.assessment} ${m.obtained}/${m.max} (class average ${m.average})`).join("; ")}.`)
+      ? courses.flatMap((c) => {
+          const marks = found.filter((m) => m.course === c);
+          return [`${c}: ${marks.map((m) => `${m.assessment} ${m.obtained}/${m.max} (class average ${m.average})`).join("; ")}.`, ...weighted(c, marks)];
+        })
       : [`No graded marks${course ? ` for "${course}"` : ""} in the synced data.${all.length ? ` Courses with marks: ${[...new Set(all.map((m) => m.course))].join("; ")}.` : ""}`];
   return [
     ...lines,
-    "Only graded work is listed; assessments not graded yet are left out. Weightings are not included.",
+    "Only graded work is listed; assessments not graded yet are left out.",
+    "Weights are per section, as Qalam shows them. Qalam does not show how Lecture and Lab combine into one course grade (often by credit hours, e.g. 3+1 means 75% Lecture, 25% Lab); ask if it matters.",
     age(saved.last_synced, now),
     ...failing(failingSince, "results"),
   ].join("\n");

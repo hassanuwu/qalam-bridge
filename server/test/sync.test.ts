@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CourseAttendance } from "../../shared/snapshot.ts";
 import { handleSync, type SyncEnv } from "../src/sync.ts";
+import { handleSignedOut, SIGNED_OUT_TEXT } from "../src/signedout.ts";
 
 const TOKEN = "test-device-token";
 
@@ -350,4 +351,15 @@ test("notices: a new notice dings by title only; its text never goes into the al
   await t.sync({ ...snap("10:00", [EE(41, 49)]), notices: { status: "ok", data: [old] } });
   await t.sync({ ...snap("10:15", [EE(41, 49)]), notices: { status: "ok", data: [evil, old] } });
   assert.deepEqual(t.fire.texts, ['New Qalam notice: "Exam schedule".']);
+});
+
+test("/signed-out: one alert with the right token, 401 without, 502 when the alert fails", async () => {
+  const { env, fire, fetchFn } = setup();
+  const call = (token: string) => handleSignedOut(new Request("https://worker.test/signed-out", { method: "POST", headers: { Authorization: `Bearer ${token}` } }), env, fetchFn);
+  assert.equal((await call("wrong")).status, 401);
+  assert.deepEqual(fire.texts, []);
+  assert.equal((await call(TOKEN)).status, 204);
+  assert.deepEqual(fire.texts, [SIGNED_OUT_TEXT]);
+  fire.status = 500;
+  assert.equal((await call(TOKEN)).status, 502);
 });

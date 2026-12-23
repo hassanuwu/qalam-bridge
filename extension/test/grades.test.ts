@@ -25,6 +25,15 @@ test("Machine Learning: the 9 graded marks, ungraded 0/0 left out, Lab table emp
   assert.ok(marks.every((m) => m.course === "Machine Learning (Lecture)"));
 });
 
+test("each mark carries its assessment type and that type's weight", () => {
+  const marks = readGradebook(page(html));
+  assert.deepEqual([...new Set(marks.map((m) => `${m.type} ${m.weight}`))], ["Quiz 10", "Assignments 10", "Mid Term 30"]);
+});
+
+test("a type without its weight badge fails clearly", () => {
+  assert.throws(() => readGradebook(page(html.replace(/class="uk-badge[^"]*"/, 'class="gone"'))), /assessment type has no weight/);
+});
+
 test("a real zero (class average above 0) is kept", () => {
   const zero = html.replace(/(Quiz 1\s*<\/td>\s*<td[^>]*>\s*10\.0\s*<\/td>\s*<td[^>]*>\s*)4\.50/, "$10.00");
   assert.equal(readGradebook(page(zero))[0]!.obtained, 0);

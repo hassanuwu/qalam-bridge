@@ -1,6 +1,6 @@
 # NUST permission
 
-**Status: not sent**
+**Status: approved in writing (24 December 2026)**
 
 Automatic checks (Part 3) and the cloud reader (Part 7) stay off until written approval is recorded here.
 
@@ -26,9 +26,12 @@ Automatic checks (Part 3) and the cloud reader (Part 7) stay off until written a
 
 ## Their answer
 
-- Date:
-- From:
-- Laptop extension allowed:
-- Cloud server allowed:
-- How often:
-- Conditions:
+Hassan asked the Qalam administration in person instead of by email. He reports that the administrator read the project report, signed it, and said to go ahead.
+
+- Date: 24 December 2026 (recorded the day Hassan reported it)
+- From: Qalam administrator, in person (name and designation: Hassan to add)
+- Signed copy: kept by Hassan, outside the repo (it carries his CMS ID)
+- Laptop extension allowed: yes
+- Cloud server allowed: not asked; Part 7 still needs its own approval
+- How often: no limit given; Part 3 checks every 15 minutes, Monday to Friday, 08:00 to 19:00 Karachi
+- Conditions: none given

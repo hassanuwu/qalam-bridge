@@ -111,6 +111,21 @@ test("results: marks per course, a course without marks, nothing synced yet", ()
   assert.equal(resultsReport(snapshot, null, undefined, NOW), "No results have been synced yet. Open Qalam and press Sync now.");
 });
 
+test("results: weighted total so far from type weights, class average too", () => {
+  const M = (assessment: string, type: string, weight: number, max: number, obtained: number, average: number) =>
+    ({ course: "Machine Learning (Lecture)", assessment, max, obtained, average, type, weight });
+  const withWeights: Snapshot = { ...snapshot, results: { status: "ok", data: [
+    M("Quiz 1", "Quiz", 10, 10, 4.5, 6.72), M("Quiz 2", "Quiz", 10, 10, 9, 3.64), M("Quiz 3", "Quiz", 10, 10, 7.5, 5.78),
+    M("Assignments 1", "Assignments", 10, 10, 8, 7.9),
+    M("Mid Term 1", "Mid Term", 30, 6, 4, 4.64), M("Mid Term 2", "Mid Term", 30, 6, 4.5, 5.24), M("Mid Term 3", "Mid Term", 30, 6, 5.5, 5.33),
+    M("Mid Term 5", "Mid Term", 30, 6, 3.5, 3.38), M("Mid Term 4", "Mid Term", 30, 6, 4, 4.81),
+  ] } };
+  // the real Machine Learning grade book: quizzes 70% of 10, assignment 80% of 10, mids 21.5/30 -> 36.5 of 50
+  assert.ok(resultsReport(withWeights, null, undefined, NOW).includes(
+    "\nMachine Learning (Lecture) weightage so far: Quiz 10% (3 graded, 7 of 10); Assignments 10% (1 graded, 8 of 10); Mid Term 30% (5 graded, 21.5 of 30). Total 36.5 out of the 50% graded so far (class average 36.68); 50% is not graded yet.\n",
+  ));
+});
+
 test("fees: unpaid first with amount and due date, then when the others were paid", () => {
   const withFees: Snapshot = { ...snapshot, fees: { status: "ok", data: [
     { term: "Fall 2026", kind: "Full Payment", due: "2026-08-31", amount: 0, status: "Paid", paid: "2026-08-30" },
