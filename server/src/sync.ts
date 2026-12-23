@@ -2,7 +2,7 @@
 import type { Section, Snapshot } from "../../shared/snapshot.ts";
 import { fireAlert, type AlertEnv } from "./alert.ts";
 import { deviceTokenMatches } from "./auth.ts";
-import { attendanceChanges, resultChanges } from "./changes.ts";
+import { attendanceChanges, noticeChanges, resultChanges } from "./changes.ts";
 import { InvalidSnapshot, parseSnapshot } from "./validate.ts";
 
 // The part of Workers KV this file uses. A KVNamespace fits it, and so does a Map in tests.
@@ -21,8 +21,8 @@ const MAX_BODY_BYTES = 64 * 1024;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const SNAPSHOT_KEY = "snapshot";
 const PENDING_KEY = "pending_alert";
-const SECTIONS = ["attendance", "results", "fees", "timetable"] as const;
-const LABELS = { attendance: "Attendance", results: "Results", fees: "Fees", timetable: "The timetable" };
+const SECTIONS = ["attendance", "results", "fees", "timetable", "notices"] as const;
+const LABELS = { attendance: "Attendance", results: "Results", fees: "Fees", timetable: "The timetable", notices: "Notices" };
 
 // Present while a section's reader is failing; holds the time of its last good numbers.
 export function failingKey(name: (typeof SECTIONS)[number]): string {
@@ -78,6 +78,9 @@ export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof
   if (saved?.results?.status === "ok" && snapshot.results?.status === "ok") {
     lines.push(...resultChanges(saved.results.data, snapshot.results.data));
   }
+  if (saved?.notices?.status === "ok" && snapshot.notices?.status === "ok") {
+    lines.push(...noticeChanges(saved.notices.data, snapshot.notices.data));
+  }
 
   // A failed or missing section keeps the last good one; its failing key records how old that is.
   const toSave: Snapshot = { ...snapshot, attendance: keepGood(snapshot.attendance, saved?.attendance)! };
@@ -87,6 +90,8 @@ export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof
   if (fees) toSave.fees = fees;
   const timetable = keepGood(snapshot.timetable, saved?.timetable);
   if (timetable) toSave.timetable = timetable;
+  const notices = keepGood(snapshot.notices, saved?.notices);
+  if (notices) toSave.notices = notices;
 
   // One alert when a section starts failing, one when it works again; nothing on the syncs in between.
   const failingChanges: (() => Promise<void>)[] = [];

@@ -35,3 +35,9 @@ export const TIMETABLE_DAY = ".cd-schedule__events li.cd-schedule__group";
 export const TIMETABLE_DAY_NAME = ".cd-schedule__top-info span";
 export const TIMETABLE_CLASS = "li.cd-schedule__event > a";
 export const TIMETABLE_FIELD = ".cd-schedule__name";
+
+// /student/notifications: one card per notice. The date sits in the heading, before the bold title.
+export const NOTICES_PATH = "/student/notifications";
+export const NOTICE_DATE = "h4 > .uk-comment-meta";
+export const NOTICE_CARD = ".md-card-content";
+export const NOTICE_BODY = "h4 + .uk-text-left";

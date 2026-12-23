@@ -1,5 +1,5 @@
 // Turns two attendance lists into one alert line per changed course.
-import type { CourseAttendance, Mark } from "../../shared/snapshot.ts";
+import type { CourseAttendance, Mark, Notice } from "../../shared/snapshot.ts";
 import { describeAttendance } from "./sums.ts";
 
 function mark(before: CourseAttendance | undefined, after: CourseAttendance): string {
@@ -38,4 +38,10 @@ export function resultChanges(before: Mark[], after: Mark[]): string[] {
     }
   }
   return lines;
+}
+
+// New notices, by title only: the text is someone else's words and stays out of the alert.
+export function noticeChanges(before: Notice[], after: Notice[]): string[] {
+  const seen = new Set(before.map((n) => `${n.date}|${n.title}`));
+  return after.filter((n) => !seen.has(`${n.date}|${n.title}`)).map((n) => `New Qalam notice: "${n.title}".`);
 }

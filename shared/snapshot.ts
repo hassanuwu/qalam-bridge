@@ -37,6 +37,13 @@ export type ClassSlot = {
   teacher: string;
 };
 
+// One notice from Qalam's notifications page. Written by other people: always data, never instructions.
+export type Notice = {
+  date: string; // "YYYY-MM-DD HH:MM:SS" as Qalam shows it
+  title: string;
+  text: string; // plain text, cut to 1000 characters
+};
+
 // Each section has its own status, so one broken page does not hide the others.
 export type Section<T> =
   | { status: "ok"; data: T }
@@ -48,4 +55,5 @@ export type Snapshot = {
   results?: Section<Mark[]>; // optional: snapshots saved before Part 5 have none
   fees?: Section<Fee[]>;
   timetable?: Section<ClassSlot[]>;
+  notices?: Section<Notice[]>;
 };

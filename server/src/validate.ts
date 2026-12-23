@@ -1,5 +1,5 @@
 // Checks a /sync body. This is the only place data from outside enters the server.
-import type { ClassSlot, CourseAttendance, Fee, Mark, Section, Snapshot } from "../../shared/snapshot.ts";
+import type { ClassSlot, CourseAttendance, Fee, Mark, Notice, Section, Snapshot } from "../../shared/snapshot.ts";
 
 export class InvalidSnapshot extends Error {}
 
@@ -10,6 +10,7 @@ const MAX_SCORE = 1000;
 const MAX_FEES = 100;
 const MAX_AMOUNT = 10_000_000;
 const MAX_SLOTS = 100;
+const MAX_NOTICES = 30;
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -124,6 +125,15 @@ function slot(value: unknown, where: string): ClassSlot {
   };
 }
 
+// Notice text is written by other people. It is stored and shown only as text; tools and alerts mark it as data.
+function notice(value: unknown, where: string): Notice {
+  if (!isObject(value)) fail(`${where}: must be an object`);
+  onlyKeys(value, ["date", "title", "text"], where);
+  const date = text(value.date, 19, `${where}.date`);
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(date) || !realCalendarDay(date)) fail(`${where}.date: must be YYYY-MM-DD HH:MM:SS`);
+  return { date, title: text(value.title, 200, `${where}.title`), text: text(value.text, 1000, `${where}.text`) };
+}
+
 type ListRule<T> = { min: number; max: number; noun: string; item: (value: unknown, where: string) => T; key: (item: T) => string };
 
 function section<T>(value: unknown, name: string, rule: ListRule<T>): Section<T[]> {
@@ -146,6 +156,7 @@ const ATTENDANCE: ListRule<CourseAttendance> = { min: 1, max: MAX_COURSES, noun:
 // No marks at all is real early in a term, so results may be an empty list.
 const FEES: ListRule<Fee> = { min: 0, max: MAX_FEES, noun: "fee", item: fee, key: (f) => `${f.term}|${f.kind}|${f.due}` };
 const TIMETABLE: ListRule<ClassSlot> = { min: 0, max: MAX_SLOTS, noun: "class", item: slot, key: (c) => `${c.day}|${c.start}|${c.code}` };
+const NOTICES: ListRule<Notice> = { min: 0, max: MAX_NOTICES, noun: "notice", item: notice, key: (n) => `${n.date}|${n.title}` };
 const RESULTS: ListRule<Mark> = { min: 0, max: MAX_MARKS, noun: "mark", item: mark, key: (m) => `${m.course}|${m.assessment}` };
 
 export function parseSnapshot(body: string): Snapshot {
@@ -156,7 +167,7 @@ export function parseSnapshot(body: string): Snapshot {
     fail("body is not valid JSON");
   }
   if (!isObject(value)) fail("snapshot: must be an object");
-  onlyKeys(value, ["last_synced", "attendance", "results", "fees", "timetable"], "snapshot");
+  onlyKeys(value, ["last_synced", "attendance", "results", "fees", "timetable", "notices"], "snapshot");
   const lastSynced = text(value.last_synced, 40, "last_synced");
   if (!ISO_TIME.test(lastSynced) || !realCalendarDay(lastSynced) || Number.isNaN(Date.parse(lastSynced))) {
     fail("last_synced: must be an ISO 8601 time with an offset");
@@ -165,5 +176,6 @@ export function parseSnapshot(body: string): Snapshot {
   if (value.results !== undefined) snapshot.results = section(value.results, "results", RESULTS);
   if (value.fees !== undefined) snapshot.fees = section(value.fees, "fees", FEES);
   if (value.timetable !== undefined) snapshot.timetable = section(value.timetable, "timetable", TIMETABLE);
+  if (value.notices !== undefined) snapshot.notices = section(value.notices, "notices", NOTICES);
   return snapshot;
 }
