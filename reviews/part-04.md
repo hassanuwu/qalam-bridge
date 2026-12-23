@@ -42,3 +42,8 @@ Security checklist: no secrets in code or history (passphrase, device token and 
 Hassan asked the test questions in the Claude phone app and confirmed it works ("its working"). Not each case checked one by one in this file: the stale-data answer can only show after a day without a sync.
 
 Self-review verdict: ready for Hassan's decision.
+
+### Verdict (Hassan)
+
+- Decision: merge (Hassan, in chat: "yes merge"; merged into `main` by Claude)
+- Date: 23 December 2026
