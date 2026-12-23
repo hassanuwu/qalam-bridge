@@ -1,5 +1,7 @@
-// The manifest only lets the extension reach https://*.workers.dev, so any other address would fail later.
+// The manifest only lets the extension reach the deployed Worker, so any other address would fail later.
 // Returns a problem to show, or null when the address is fine. Only the origin is ever stored.
+
+import { SERVER_HOST } from "./config.ts";
 
 export function checkServerUrl(value: string): string | null {
   let url: URL;
@@ -9,9 +11,9 @@ export function checkServerUrl(value: string): string | null {
     return "That is not a web address.";
   }
   if (url.protocol !== "https:") return "The address must start with https://";
-  if (!url.hostname.endsWith(".workers.dev")) return "The address must end in .workers.dev (your Cloudflare Worker).";
+  if (url.hostname !== SERVER_HOST) return `The address must be https://${SERVER_HOST}`;
   if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-    return "Use only the Worker's address, with nothing after .workers.dev";
+    return "Use only the Worker's address, with nothing after it";
   }
   return null;
 }
