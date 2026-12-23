@@ -6,7 +6,7 @@ import type { Snapshot } from "../../shared/snapshot.ts";
 import { clientAllowed, consentPage } from "../src/consent-page.ts";
 import { handleMcp } from "../src/mcp.ts";
 import { passphraseMatches } from "../src/passphrase.ts";
-import { attendanceReport, syncStatusReport } from "../src/report.ts";
+import { attendanceReport, resultsReport, syncStatusReport } from "../src/report.ts";
 
 // Workers has crypto.subtle.timingSafeEqual; Node does not.
 Object.assign(crypto.subtle, {
@@ -89,13 +89,24 @@ async function rpc(method: string, params: object, values: Record<string, string
   return (await response.json()) as { result: { tools?: { name: string; annotations?: object }[]; content?: { text: string }[] } };
 }
 
-test("/mcp lists exactly the two read-only tools", async () => {
+test("/mcp lists exactly the three read-only tools", async () => {
   const { result } = await rpc("tools/list", {}, {});
-  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_sync_status"]);
+  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_results", "get_sync_status"]);
   for (const tool of result.tools!) assert.deepEqual(tool.annotations, { readOnlyHint: true, openWorldHint: false });
 });
 
 test("/mcp get_attendance answers from the saved snapshot", async () => {
   const { result } = await rpc("tools/call", { name: "get_attendance", arguments: { course: "probability" } }, { snapshot: JSON.stringify(snapshot) });
   assert.match(result.content![0]!.text, /^Probability & Statistics for Engineers \(Lecture\): 29\/35, 82%\. Can miss 3 more\./);
+});
+
+test("results: marks per course, a course without marks, nothing synced yet", () => {
+  const withMarks: Snapshot = { ...snapshot, results: { status: "ok", data: [
+    { course: "Machine Learning (Lecture)", assessment: "Quiz 1", max: 10, obtained: 4.5, average: 6.72 },
+    { course: "Machine Learning (Lecture)", assessment: "Quiz 2", max: 10, obtained: 9, average: 3.64 },
+  ] } };
+  assert.match(resultsReport(withMarks, null, "machine", NOW), /^Machine Learning \(Lecture\): Quiz 1 4\.5\/10 \(class average 6\.72\); Quiz 2 9\/10 \(class average 3\.64\)\.\n/);
+  assert.match(resultsReport(withMarks, null, "Signals", NOW), /^No graded marks for "Signals" in the synced data\. Courses with marks: Machine Learning \(Lecture\)\./);
+  assert.match(resultsReport(withMarks, "2026-12-22T10:00:00+05:00", undefined, NOW), /could not read results/);
+  assert.equal(resultsReport(snapshot, null, undefined, NOW), "No results have been synced yet. Open Qalam and press Sync now.");
 });

@@ -1,7 +1,8 @@
 // All Qalam selectors live here (AGENTS.md). Each one comes from a saved page in samples/clean/, never a guess.
 
 // /student/attendance: one link per course. The ids change every term, so they are read, never hard-coded.
-export const COURSE_LINK = 'a[href^="/student/course/attendance/"]';
+export const ATTENDANCE_PATH = "/student/course/attendance/";
+export const COURSE_LINK = `a[href^="${ATTENDANCE_PATH}"]`;
 
 // /student/course/attendance/{id}: the tab names (Lecture, Lab) and their sections, in the same order.
 // The page header has another ul.uk-tab (Notifications, Alerts), so match the one connected to #tabs_anim1.
@@ -16,3 +17,8 @@ export const SUMMARY_ATTENDED = "Number of classes Attended";
 
 // Qalam answers with its login page when the sign-in has expired.
 export const LOGIN_FORM = 'form[action="/web/login"]';
+
+// /student/course/gradebook/{id}: the same tabs and sections as attendance. Each tab reads
+// "Machine Learning (CS-471-Fall-26-...-Lab)": the section is the last part of the code.
+export const GRADEBOOK_PATH = "/student/course/gradebook/";
+export const GRADE_ROW = "table.table_tree > tbody > tr.table-child-row"; // marks; the first one per type holds <th> headings

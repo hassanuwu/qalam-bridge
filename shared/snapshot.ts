@@ -6,6 +6,15 @@ export type CourseAttendance = {
   total: number;
 };
 
+// One graded assessment from a course's grade book. Ungraded ones (0 with a class average of 0) are left out.
+export type Mark = {
+  course: string; // as in attendance, e.g. "Machine Learning (Lecture)"
+  assessment: string; // e.g. "Quiz 1"
+  max: number;
+  obtained: number;
+  average: number; // class average
+};
+
 // Each section has its own status, so one broken page does not hide the others.
 export type Section<T> =
   | { status: "ok"; data: T }
@@ -14,4 +23,5 @@ export type Section<T> =
 export type Snapshot = {
   last_synced: string; // ISO 8601 with offset, for example 2027-01-07T10:15:00+05:00
   attendance: Section<CourseAttendance[]>;
+  results?: Section<Mark[]>; // optional: snapshots saved before Part 5 have none
 };

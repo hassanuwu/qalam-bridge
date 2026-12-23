@@ -258,3 +258,57 @@ test("missing Claude task secrets: clear error, nothing saved", async () => {
   await assert.rejects(t.sync(snap("10:00", [EE(41, 49)])), /CLAUDE_TASK_URL and CLAUDE_TASK_TOKEN secrets must be set/);
   assert.equal(t.kv.size, 0);
 });
+
+// Part 5: results (graded marks from the grade books).
+const Q = (assessment: string, obtained: number, average = 6) => ({ course: "Machine Learning (Lecture)", assessment, max: 10, obtained, average });
+function withResults(time: string, results: unknown) {
+  return { ...snap(time, [EE(41, 49)]), results };
+}
+
+test("results: a new mark and a changed mark go out in one ding; a class average moving alone does not", async () => {
+  const t = setup();
+  await t.sync(withResults("10:00", { status: "ok", data: [Q("Quiz 1", 4.5)] }));
+  assert.equal((await t.sync(withResults("10:15", { status: "ok", data: [Q("Quiz 1", 4.5, 7)] }))).body.alert, "none");
+  await t.sync(withResults("10:30", { status: "ok", data: [Q("Quiz 1", 5, 7), Q("Quiz 2", 9, 3.64)] }));
+  assert.deepEqual(t.fire.texts, [
+    "Mark changed: Machine Learning (Lecture), Quiz 1: 5/10 (class average 7), was 4.5/10.\nNew mark: Machine Learning (Lecture), Quiz 2: 9/10 (class average 3.64).",
+  ]);
+});
+
+test("results failing does not stop attendance: attendance still dings, old marks kept, one failure alert", async () => {
+  const t = setup();
+  await t.sync(withResults("10:00", { status: "ok", data: [Q("Quiz 1", 4.5)] }));
+  const r = await t.sync({ ...snap("10:15", [EE(41, 50)]), results: { status: "failed", error: "Grade book page has 2 section tabs and 0 sections" } });
+  assert.equal(r.body.alert, "sent");
+  assert.deepEqual(t.fire.texts, [
+    "EE-326: absent. 41/50, 82%. Can miss 4 more.\nResults could not be read: Grade book page has 2 section tabs and 0 sections. Numbers are not updating until this is fixed.",
+  ]);
+  const saved = JSON.parse(t.kv.get("snapshot")!);
+  assert.deepEqual(saved.results, { status: "ok", data: [Q("Quiz 1", 4.5)] });
+  assert.deepEqual(saved.attendance.data, [EE(41, 50)]);
+  assert.equal(t.kv.get("results_failing"), "2026-12-20T10:00:00+05:00");
+  assert.equal(t.kv.has("attendance_failing"), false);
+  await t.sync({ ...snap("10:30", [EE(41, 50)]), results: { status: "ok", data: [Q("Quiz 1", 4.5)] } });
+  assert.equal(t.fire.texts[1], "Results is being read again.");
+});
+
+test("a snapshot without results (older extension) keeps the saved marks and raises nothing", async () => {
+  const t = setup();
+  await t.sync(withResults("10:00", { status: "ok", data: [Q("Quiz 1", 4.5)] }));
+  assert.equal((await t.sync(snap("10:15", [EE(41, 49)]))).body.alert, "none");
+  assert.deepEqual(JSON.parse(t.kv.get("snapshot")!).results.data, [Q("Quiz 1", 4.5)]);
+});
+
+test("results: empty list is fine; duplicates, bad numbers and unknown fields are refused", async () => {
+  const t = setup();
+  assert.equal((await t.sync(withResults("10:00", { status: "ok", data: [] }))).status, 200);
+  for (const [results, error] of [
+    [{ status: "ok", data: [Q("Quiz 1", 4), Q("Quiz 1", 5)] }, "results.data: duplicate mark"],
+    [{ status: "ok", data: [{ ...Q("Quiz 1", 4), obtained: -1 }] }, "results.data[0].obtained: must be a number from 0 to 1000"],
+    [{ status: "ok", data: [{ ...Q("Quiz 1", 4), note: "x" }] }, 'results.data[0]: unknown field "note"'],
+    [{ status: "ok", data: [{ ...Q("Quiz 1", 4), assessment: "Quiz\n1" }] }, "results.data[0].assessment: must be 1 to 80 characters, not only spaces, with no control characters"],
+  ] as const) {
+    const r = await t.sync(withResults("10:05", results));
+    assert.deepEqual([r.status, r.body.error], [400, error]);
+  }
+});

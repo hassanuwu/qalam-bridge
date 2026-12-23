@@ -13,9 +13,9 @@ function age(lastSynced: string, now: number): string {
     : when;
 }
 
-function failing(failingSince: string | null): string[] {
+function failing(failingSince: string | null, what = "attendance"): string[] {
   if (failingSince === null) return [];
-  return ["WARNING: the latest syncs could not read attendance, so these are the last good numbers."];
+  return [`WARNING: the latest syncs could not read ${what}, so these are the last good numbers.`];
 }
 
 export function attendanceReport(saved: Snapshot | null, failingSince: string | null, course: string | undefined, now: number): string {
@@ -38,4 +38,22 @@ export function attendanceReport(saved: Snapshot | null, failingSince: string | 
 export function syncStatusReport(saved: Snapshot | null, failingSince: string | null, now: number): string {
   if (!saved) return "Nothing has been synced yet.";
   return [age(saved.last_synced, now), ...failing(failingSince)].join("\n");
+}
+
+export function resultsReport(saved: Snapshot | null, failingSince: string | null, course: string | undefined, now: number): string {
+  if (!saved?.results || saved.results.status !== "ok") return "No results have been synced yet. Open Qalam and press Sync now.";
+  const all = saved.results.data;
+  const wanted = course?.trim().toLowerCase();
+  const found = wanted ? all.filter((m) => m.course.toLowerCase().includes(wanted)) : all;
+  const courses = [...new Set(found.map((m) => m.course))];
+  const lines =
+    found.length > 0
+      ? courses.map((c) => `${c}: ${found.filter((m) => m.course === c).map((m) => `${m.assessment} ${m.obtained}/${m.max} (class average ${m.average})`).join("; ")}.`)
+      : [`No graded marks${course ? ` for "${course}"` : ""} in the synced data.${all.length ? ` Courses with marks: ${[...new Set(all.map((m) => m.course))].join("; ")}.` : ""}`];
+  return [
+    ...lines,
+    "Only graded work is listed; assessments not graded yet are left out. Weightings are not included.",
+    age(saved.last_synced, now),
+    ...failing(failingSince, "results"),
+  ].join("\n");
 }
