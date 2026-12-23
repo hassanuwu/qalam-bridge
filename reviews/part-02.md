@@ -105,3 +105,30 @@ npm --prefix extension run build: dist/background.js (2.7kb), options.js (1.1kb)
 - Decision: merge (Hassan, in chat; merged into `main` by Claude on his instruction)
 - Majors accepted, and why: none open. C8 (Minor) waits for the reader. This merges the extension shell only; the attendance reader is the second half of Part 2.
 - Date: 23 December 2026
+
+## Build, server half (Claude, 23 December 2026, branch `claude/part-02-server`)
+
+Built without the saved pages, because it does not read Qalam.
+
+- **Failure and recovery alerts** (`server/src/sync.ts`): the first sync whose attendance section is `failed` sends one alert with the reason; later failing syncs send nothing; the first good sync after that sends "Attendance is being read again." The KV key `attendance_failing` holds the time of the last good numbers, so Part 4 can say how old they are. This closes Part 1 C5 and removes the `shortcut:` comment. The key is written only after the pending alert is saved, so a crash cannot lose the alert.
+- **No-sync warning** (`server/src/nosync.ts`, `scheduled` in `server/src/index.ts`): a Cron Trigger `0 14 * * MON-FRI` (19:00 Karachi; Cloudflare runs crons in UTC and accepts `MON-FRI`, docs checked 23 December 2026). If the last sync is not from today's Karachi date, it sends one warning. The KV key `nosync_warned` stops the same gap from being warned about again; a new sync and a new gap warn again. If the warning cannot be sent, the run fails and tomorrow's run tries again. The check never contacts Qalam.
+- Riskiest step: losing or repeating the failure alert. Tested: an unsent failure alert stays pending and goes out once on the next sync.
+
+Tests: `npm --prefix server test`: 56 pass, 0 fail (8 new). `npm --prefix server run check`: clean. Local `wrangler dev --test-scheduled`, `GET /__scheduled`: "Ran scheduled event", 200.
+
+Not tested: a real Cron run on Cloudflare (not deployed), the phone ding.
+
+### Self-review of the server half (Claude, Gemini away, 23 December 2026)
+
+Top G is away, so Claude checked its own code. This is weaker than a review by a second model; Top G can re-check it on return.
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| S1 | Minor | A weekday with no classes (holiday, winter break) still gets the 7 pm reminder. | Accepted as is: it warns only once per gap, so a two-week break gives one message, not ten. |
+| S2 | Minor | The reader's error text goes into the alert. | Safe: it is checked at `/sync` (at most 200 characters, no control characters), and the Claude task prompt treats the text as data only. |
+| S3 | Checked | Could a crash lose the failure alert? | No: the alert is saved as pending before the failing flag is written. Tested. |
+| S4 | Checked | Could the 7 pm check repeat if Cloudflare retries a failed run? | No: it marks the gap as warned only after a successful send, and checks that mark first. |
+
+Security checklist: no secrets in code or history (token search clean; CMS ID check needs Hassan); the Cron Trigger never contacts Qalam; no new packages; no new permissions.
+
+Self-review verdict: ready for Hassan's decision.

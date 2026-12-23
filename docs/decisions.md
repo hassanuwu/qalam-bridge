@@ -8,6 +8,7 @@ Add a row when something important is decided. "Proposed" means Hassan has not c
 | Read-only, one account | Keeps it safe and simple | Decided |
 | Part 0 starts on 23 December 2026, moved forward from 1 January 2027 | Hassan chose to start setup before finals end | Decided |
 | Claude plans and builds, Gemini checks security and challenges | Two different models catch more than one | Decided |
+| From 23 December 2026 Gemini is away: Claude also does the attack and code review, marked as a self-review, and Hassan still decides every merge | Hassan said Top G is out and Claude works alone | Decided |
 | Best version wins a duel, and only one is merged | Keeps one clear design | Decided |
 | Laptop reads Qalam first | The login stays on his own machine | Proposed |
 | Cloud reader only with NUST's written approval | An automatic login from a server could break the rules or get the account blocked | Proposed |
