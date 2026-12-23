@@ -289,7 +289,7 @@ test("results failing does not stop attendance: attendance still dings, old mark
   assert.equal(t.kv.get("results_failing"), "2026-12-20T10:00:00+05:00");
   assert.equal(t.kv.has("attendance_failing"), false);
   await t.sync({ ...snap("10:30", [EE(41, 50)]), results: { status: "ok", data: [Q("Quiz 1", 4.5)] } });
-  assert.equal(t.fire.texts[1], "Results is being read again.");
+  assert.equal(t.fire.texts[1], "Results are being read again.");
 });
 
 test("a snapshot without results (older extension) keeps the saved marks and raises nothing", async () => {
@@ -311,4 +311,21 @@ test("results: empty list is fine; duplicates, bad numbers and unknown fields ar
     const r = await t.sync(withResults("10:05", results));
     assert.deepEqual([r.status, r.body.error], [400, error]);
   }
+});
+
+test("fees: validated (no challan ID field allowed, real dates), kept when the fee page fails", async () => {
+  const t = setup();
+  const fee = { term: "Spring 2027", kind: "Full Payment", due: "2027-01-04", amount: 221750, status: "Unpaid", paid: null };
+  assert.equal((await t.sync({ ...snap("10:00", [EE(41, 49)]), fees: { status: "ok", data: [fee] } })).status, 200);
+  for (const [bad, error] of [
+    [{ ...fee, challan: "1234567" }, 'fees.data[0]: unknown field "challan"'],
+    [{ ...fee, due: "2027-02-30" }, "fees.data[0].due: must be a date YYYY-MM-DD"],
+    [{ ...fee, amount: -5 }, "fees.data[0].amount: must be a number from 0 to 10000000"],
+  ] as const) {
+    const r = await t.sync({ ...snap("10:05", [EE(41, 49)]), fees: { status: "ok", data: [bad] } });
+    assert.deepEqual([r.status, r.body.error], [400, error]);
+  }
+  await t.sync({ ...snap("10:10", [EE(41, 49)]), fees: { status: "failed", error: "Fee table not found on the invoices page" } });
+  assert.deepEqual(JSON.parse(t.kv.get("snapshot")!).fees.data, [fee]);
+  assert.match(t.fire.texts[0]!, /^Fees could not be read: Fee table not found/);
 });

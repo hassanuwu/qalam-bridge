@@ -22,3 +22,8 @@ export const LOGIN_FORM = 'form[action="/web/login"]';
 // "Machine Learning (CS-471-Fall-26-...-Lab)": the section is the last part of the code.
 export const GRADEBOOK_PATH = "/student/course/gradebook/";
 export const GRADE_ROW = "table.table_tree > tbody > tr.table-child-row"; // marks; the first one per type holds <th> headings
+
+// /student/invoices: one row per invoice. Columns are found by their heading, never by position.
+export const FEES_PATH = "/student/invoices";
+export const FEE_TABLE = "table.table_check";
+export const FEE_COLUMNS = { due: "Due Date", term: "Term", kind: "Challan Type", amount: "Payable Amount", status: "Status", paid: "Paid Date" };

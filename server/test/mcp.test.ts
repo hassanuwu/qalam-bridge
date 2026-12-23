@@ -6,7 +6,7 @@ import type { Snapshot } from "../../shared/snapshot.ts";
 import { clientAllowed, consentPage } from "../src/consent-page.ts";
 import { handleMcp } from "../src/mcp.ts";
 import { passphraseMatches } from "../src/passphrase.ts";
-import { attendanceReport, resultsReport, syncStatusReport } from "../src/report.ts";
+import { attendanceReport, feesReport, resultsReport, syncStatusReport } from "../src/report.ts";
 
 // Workers has crypto.subtle.timingSafeEqual; Node does not.
 Object.assign(crypto.subtle, {
@@ -89,9 +89,9 @@ async function rpc(method: string, params: object, values: Record<string, string
   return (await response.json()) as { result: { tools?: { name: string; annotations?: object }[]; content?: { text: string }[] } };
 }
 
-test("/mcp lists exactly the three read-only tools", async () => {
+test("/mcp lists exactly the four read-only tools", async () => {
   const { result } = await rpc("tools/list", {}, {});
-  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_results", "get_sync_status"]);
+  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_fees", "get_results", "get_sync_status"]);
   for (const tool of result.tools!) assert.deepEqual(tool.annotations, { readOnlyHint: true, openWorldHint: false });
 });
 
@@ -109,4 +109,13 @@ test("results: marks per course, a course without marks, nothing synced yet", ()
   assert.match(resultsReport(withMarks, null, "Signals", NOW), /^No graded marks for "Signals" in the synced data\. Courses with marks: Machine Learning \(Lecture\)\./);
   assert.match(resultsReport(withMarks, "2026-12-22T10:00:00+05:00", undefined, NOW), /could not read results/);
   assert.equal(resultsReport(snapshot, null, undefined, NOW), "No results have been synced yet. Open Qalam and press Sync now.");
+});
+
+test("fees: unpaid first with amount and due date, then when the others were paid", () => {
+  const withFees: Snapshot = { ...snapshot, fees: { status: "ok", data: [
+    { term: "Fall 2026", kind: "Full Payment", due: "2026-08-31", amount: 0, status: "Paid", paid: "2026-08-30" },
+    { term: "Spring 2027", kind: "Full Payment", due: "2027-01-04", amount: 221750, status: "Unpaid", paid: null },
+  ] } };
+  assert.match(feesReport(withFees, null, NOW), /^Unpaid: Spring 2027 \(Full Payment\), Rs 221,750, due 2027-01-04\.\nPaid: Fall 2026 on 2026-08-30\./);
+  assert.equal(feesReport(snapshot, null, NOW), "No fee invoices have been synced yet. Open Qalam and press Sync now.");
 });

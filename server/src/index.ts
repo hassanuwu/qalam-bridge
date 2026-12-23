@@ -4,6 +4,7 @@ import { OAuthProvider, type OAuthHelpers } from "@cloudflare/workers-oauth-prov
 import { handleAuthorize } from "./consent.ts";
 import { MCP_RESOURCE, ORIGIN } from "./config.ts";
 import { handleMcp } from "./mcp.ts";
+import { checkFees } from "./fees.ts";
 import { checkNoSync } from "./nosync.ts";
 import { handleSync } from "./sync.ts";
 
@@ -33,8 +34,12 @@ const provider = new OAuthProvider<ProviderEnv>({
 
 export default {
   fetch: (request, env, ctx) => provider.fetch(request, env as ProviderEnv, ctx),
+  // Runs every day at 19:00 Karachi: fee reminders every day, the no-sync warning on class days only.
   async scheduled(controller, env): Promise<void> {
-    const result = await checkNoSync(env, controller.scheduledTime, fetch);
-    if (result === "failed") throw new Error("no-sync warning could not be sent"); // shows as a failed run in the dashboard
+    const now = controller.scheduledTime;
+    const weekday = new Date(now + 5 * 60 * 60 * 1000).getUTCDay(); // Karachi: 0 is Sunday
+    const noSync = weekday >= 1 && weekday <= 5 ? await checkNoSync(env, now, fetch) : "none";
+    const fees = await checkFees(env, now, fetch);
+    if (noSync === "failed" || fees === "failed") throw new Error("an alert could not be sent"); // shows as a failed run in the dashboard
   },
 } satisfies ExportedHandler<Cloudflare.Env>;

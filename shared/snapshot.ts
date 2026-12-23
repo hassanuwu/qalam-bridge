@@ -15,6 +15,16 @@ export type Mark = {
   average: number; // class average
 };
 
+// One fee invoice. The challan ID is never stored (docs/security.md).
+export type Fee = {
+  term: string; // e.g. "Spring 2027"
+  kind: string; // challan type, e.g. "Full Payment"
+  due: string; // YYYY-MM-DD
+  amount: number; // payable amount in rupees
+  status: string; // as Qalam shows it, e.g. "Paid" or "Unpaid"
+  paid: string | null; // YYYY-MM-DD, or null when not paid
+};
+
 // Each section has its own status, so one broken page does not hide the others.
 export type Section<T> =
   | { status: "ok"; data: T }
@@ -24,4 +34,5 @@ export type Snapshot = {
   last_synced: string; // ISO 8601 with offset, for example 2027-01-07T10:15:00+05:00
   attendance: Section<CourseAttendance[]>;
   results?: Section<Mark[]>; // optional: snapshots saved before Part 5 have none
+  fees?: Section<Fee[]>;
 };

@@ -69,7 +69,7 @@ function serve(pages: Record<string, string>) {
 const IDS = [2316249, 2316246, 2316245, 2316248, 2316247];
 // Only some pages were saved; the other courses reuse them with the course name changed.
 function allPages(): Record<string, string> {
-  const pages: Record<string, string> = { "/student/attendance": html("attendance-overview.html") };
+  const pages: Record<string, string> = { "/student/attendance": html("attendance-overview.html"), "/student/invoices": html("fees.html") };
   for (const id of IDS) {
     const source = id === 2316246 ? html("attendance-2316246.html") : html("attendance-2316245.html");
     pages[`/student/course/attendance/${id}`] = id === 2316245 || id === 2316246 ? source : source.replaceAll("Signals And Systems", `Course ${id}`);
@@ -89,6 +89,16 @@ test("run reads attendance and grade books into their own sections", async () =>
   ]);
   assert.equal(result.results.data.length, 45);
   assert.deepEqual(result.results.data[9], { course: "Course 2316246 (Lecture)", assessment: "Quiz 1", max: 10, obtained: 4.5, average: 6.72 });
+  assert.ok(result.fees.status === "ok" && result.fees.data.length === 7);
+});
+
+test("a missing invoices page fails only the fees section", async () => {
+  const pages = allPages();
+  delete pages["/student/invoices"];
+  serve(pages);
+  const result = await run();
+  assert.ok(result !== "signed-out" && result.attendance.status === "ok" && result.results.status === "ok");
+  assert.deepEqual(result.fees, { status: "failed", error: "Qalam answered 404 for /student/invoices" });
 });
 
 test("a missing grade book fails only the results section", async () => {
@@ -104,7 +114,7 @@ test("a missing grade book fails only the results section", async () => {
 test("no course list: both sections fail with the same reason", async () => {
   serve({ "/student/attendance": "<html><body>nothing</body></html>" });
   const failed = { status: "failed", error: "No courses found on the Qalam attendance page" };
-  assert.deepEqual(await run(), { attendance: failed, results: failed });
+  assert.deepEqual(await run(), { attendance: failed, results: failed, fees: { status: "failed", error: "Qalam answered 404 for /student/invoices" } });
 });
 
 test("run stops with signed-out when Qalam sends its login page", async () => {

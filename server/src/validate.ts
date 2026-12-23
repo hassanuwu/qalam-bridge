@@ -1,5 +1,5 @@
 // Checks a /sync body. This is the only place data from outside enters the server.
-import type { CourseAttendance, Mark, Section, Snapshot } from "../../shared/snapshot.ts";
+import type { CourseAttendance, Fee, Mark, Section, Snapshot } from "../../shared/snapshot.ts";
 
 export class InvalidSnapshot extends Error {}
 
@@ -7,6 +7,8 @@ const MAX_COURSES = 30;
 const MAX_CLASSES = 1000;
 const MAX_MARKS = 500;
 const MAX_SCORE = 1000;
+const MAX_FEES = 100;
+const MAX_AMOUNT = 10_000_000;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -75,6 +77,28 @@ function mark(value: unknown, where: string): Mark {
   };
 }
 
+function day(value: unknown, where: string): string {
+  const date = text(value, 10, where);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !realCalendarDay(date)) fail(`${where}: must be a date YYYY-MM-DD`);
+  return date;
+}
+
+function fee(value: unknown, where: string): Fee {
+  if (!isObject(value)) fail(`${where}: must be an object`);
+  onlyKeys(value, ["term", "kind", "due", "amount", "status", "paid"], where);
+  if (typeof value.amount !== "number" || !Number.isFinite(value.amount) || value.amount < 0 || value.amount > MAX_AMOUNT) {
+    fail(`${where}.amount: must be a number from 0 to ${MAX_AMOUNT}`);
+  }
+  return {
+    term: text(value.term, 40, `${where}.term`),
+    kind: text(value.kind, 40, `${where}.kind`),
+    due: day(value.due, `${where}.due`),
+    amount: value.amount,
+    status: text(value.status, 40, `${where}.status`),
+    paid: value.paid === null ? null : day(value.paid, `${where}.paid`),
+  };
+}
+
 type ListRule<T> = { min: number; max: number; noun: string; item: (value: unknown, where: string) => T; key: (item: T) => string };
 
 function section<T>(value: unknown, name: string, rule: ListRule<T>): Section<T[]> {
@@ -95,6 +119,7 @@ function section<T>(value: unknown, name: string, rule: ListRule<T>): Section<T[
 
 const ATTENDANCE: ListRule<CourseAttendance> = { min: 1, max: MAX_COURSES, noun: "course", item: course, key: (c) => c.course };
 // No marks at all is real early in a term, so results may be an empty list.
+const FEES: ListRule<Fee> = { min: 0, max: MAX_FEES, noun: "fee", item: fee, key: (f) => `${f.term}|${f.kind}|${f.due}` };
 const RESULTS: ListRule<Mark> = { min: 0, max: MAX_MARKS, noun: "mark", item: mark, key: (m) => `${m.course}|${m.assessment}` };
 
 export function parseSnapshot(body: string): Snapshot {
@@ -105,12 +130,13 @@ export function parseSnapshot(body: string): Snapshot {
     fail("body is not valid JSON");
   }
   if (!isObject(value)) fail("snapshot: must be an object");
-  onlyKeys(value, ["last_synced", "attendance", "results"], "snapshot");
+  onlyKeys(value, ["last_synced", "attendance", "results", "fees"], "snapshot");
   const lastSynced = text(value.last_synced, 40, "last_synced");
   if (!ISO_TIME.test(lastSynced) || !realCalendarDay(lastSynced) || Number.isNaN(Date.parse(lastSynced))) {
     fail("last_synced: must be an ISO 8601 time with an offset");
   }
   const snapshot: Snapshot = { last_synced: lastSynced, attendance: section(value.attendance, "attendance", ATTENDANCE) };
   if (value.results !== undefined) snapshot.results = section(value.results, "results", RESULTS);
+  if (value.fees !== undefined) snapshot.fees = section(value.fees, "fees", FEES);
   return snapshot;
 }

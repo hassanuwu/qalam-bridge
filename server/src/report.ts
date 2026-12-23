@@ -57,3 +57,19 @@ export function resultsReport(saved: Snapshot | null, failingSince: string | nul
     ...failing(failingSince, "results"),
   ].join("\n");
 }
+
+export function feesReport(saved: Snapshot | null, failingSince: string | null, now: number): string {
+  if (!saved?.fees || saved.fees.status !== "ok") return "No fee invoices have been synced yet. Open Qalam and press Sync now.";
+  const fees = saved.fees.data;
+  const rupees = (amount: number) => String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const unpaid = fees.filter((f) => f.status !== "Paid");
+  const paid = fees.filter((f) => f.status === "Paid");
+  return [
+    ...unpaid.map((f) => `${f.status}: ${f.term} (${f.kind}), Rs ${rupees(f.amount)}, due ${f.due}.`),
+    unpaid.length === 0 ? "Nothing unpaid." : "",
+    paid.length ? `Paid: ${paid.map((f) => `${f.term} on ${f.paid ?? "an unknown date"}`).join("; ")}.` : "",
+    "Amounts are what Qalam shows as still payable, so paid invoices show 0.",
+    age(saved.last_synced, now),
+    ...failing(failingSince, "fees"),
+  ].filter((line) => line).join("\n");
+}
