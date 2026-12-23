@@ -117,3 +117,18 @@ Built without the saved pages, because it does not read Qalam.
 Tests: `npm --prefix server test`: 56 pass, 0 fail (8 new). `npm --prefix server run check`: clean. Local `wrangler dev --test-scheduled`, `GET /__scheduled`: "Ran scheduled event", 200.
 
 Not tested: a real Cron run on Cloudflare (not deployed), the phone ding.
+
+### Self-review of the server half (Claude, Gemini away, 23 December 2026)
+
+Top G is away, so Claude checked its own code. This is weaker than a review by a second model; Top G can re-check it on return.
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| S1 | Minor | A weekday with no classes (holiday, winter break) still gets the 7 pm reminder. | Accepted as is: it warns only once per gap, so a two-week break gives one message, not ten. |
+| S2 | Minor | The reader's error text goes into the alert. | Safe: it is checked at `/sync` (at most 200 characters, no control characters), and the Claude task prompt treats the text as data only. |
+| S3 | Checked | Could a crash lose the failure alert? | No: the alert is saved as pending before the failing flag is written. Tested. |
+| S4 | Checked | Could the 7 pm check repeat if Cloudflare retries a failed run? | No: it marks the gap as warned only after a successful send, and checks that mark first. |
+
+Security checklist: no secrets in code or history (token search clean; CMS ID check needs Hassan); the Cron Trigger never contacts Qalam; no new packages; no new permissions.
+
+Self-review verdict: ready for Hassan's decision.
