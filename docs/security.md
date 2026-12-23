@@ -24,10 +24,12 @@
 
 ## Before every push to GitHub
 
-- [ ] `git status` shows nothing from `samples/private/`
-- [ ] No `.env` or `.dev.vars` file is included
-- [ ] Clean samples contain no real name, CMS ID or invoice number
-- [ ] The repository is private
+- [x] `git status` shows nothing from `samples/private/`
+- [x] No `.env` or `.dev.vars` file is included
+- [x] Clean samples contain no real name, CMS ID or invoice number
+- [x] The repository is private
+
+Last checked 24 December 2026 (Part 6): only `samples/private/README.md` is tracked there, no env files are tracked, the repository is private, and the full Git history (all 39 commits then) has no device token, passphrase, Claude task token or trigger ID. Real teacher names were found in the clean timetable and tests and replaced with "Teacher A" to "Teacher H"; they remain in older commits of this private repository.
 
 ## If a secret leaks
 
