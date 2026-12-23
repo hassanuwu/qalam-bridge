@@ -79,14 +79,42 @@ test("two courses change: one ding covering both", async () => {
   ]);
 });
 
-test("attendance section failed: no ding, old numbers kept", async () => {
+const failed = (time: string) => ({ last_synced: `2026-12-20T${time}:00+05:00`, attendance: { status: "failed", error: "Attendance table not found" } });
+
+test("attendance section fails, keeps failing, then recovers: one alert each way, old numbers kept", async () => {
   const t = setup();
   await t.sync(snap("10:00", [EE(41, 49)]));
-  const r = await t.sync({ last_synced: "2026-12-20T10:15:00+05:00", attendance: { status: "failed", error: "Attendance table not found" } });
-  assert.equal(r.body.alert, "none");
-  assert.equal(t.fire.texts.length, 0);
-  const saved = JSON.parse(t.kv.get("snapshot")!);
-  assert.deepEqual(saved.attendance, { status: "ok", data: [EE(41, 49)] });
+  const r = await t.sync(failed("10:15"));
+  assert.equal(r.body.alert, "sent");
+  assert.deepEqual(JSON.parse(t.kv.get("snapshot")!).attendance, { status: "ok", data: [EE(41, 49)] });
+  assert.equal(t.kv.get("attendance_failing"), "2026-12-20T10:00:00+05:00");
+  assert.equal((await t.sync(failed("10:30"))).body.alert, "none");
+  await t.sync(snap("10:45", [EE(41, 49)]));
+  assert.deepEqual(t.fire.texts, [
+    "Attendance could not be read: Attendance table not found. Numbers are not updating until this is fixed.",
+    "Attendance is being read again.",
+  ]);
+  assert.equal(t.kv.has("attendance_failing"), false);
+});
+
+test("recovery and a change in the same sync go out in one ding", async () => {
+  const t = setup();
+  await t.sync(snap("10:00", [EE(41, 49)]));
+  await t.sync(failed("10:15"));
+  await t.sync(snap("10:30", [EE(41, 50)]));
+  assert.equal(t.fire.texts[1], "EE-326: absent. 41/50, 82%. Can miss 4 more.\nAttendance is being read again.");
+});
+
+test("failure alert that cannot be sent stays pending and is not repeated", async () => {
+  const t = setup();
+  await t.sync(snap("10:00", [EE(41, 49)]));
+  t.fire.status = 500;
+  await t.sync(failed("10:15"));
+  t.fire.status = 200;
+  await t.sync(failed("10:30"));
+  assert.equal(t.fire.texts.length, 2);
+  assert.equal(t.fire.texts[1], t.fire.texts[0]);
+  assert.equal(t.kv.has("pending_alert"), false);
 });
 
 test("wrong device token: 401, nothing saved", async () => {

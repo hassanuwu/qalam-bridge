@@ -3,6 +3,8 @@
   "name": "qalam-bridge",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // 14:00 UTC is 19:00 in Karachi, after the last class, Monday to Friday.
+  "triggers": { "crons": ["0 14 * * MON-FRI"] },
   "kv_namespaces": [
     {
       "binding": "QALAM_KV",

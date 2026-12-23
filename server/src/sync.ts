@@ -21,6 +21,8 @@ const MAX_BODY_BYTES = 64 * 1024;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const SNAPSHOT_KEY = "snapshot";
 const PENDING_KEY = "pending_alert";
+// Present while the attendance reader is failing; holds the time of the last good numbers.
+export const FAILING_KEY = "attendance_failing";
 
 function json(status: number, body: object): Response {
   return Response.json(body, { status });
@@ -65,15 +67,28 @@ export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof
       ? attendanceChanges(saved.attendance.data, snapshot.attendance.data)
       : [];
 
-  // shortcut: a failed section keeps the last good numbers without saying they are old; Part 2 adds failure alerts.
+  // A failed section keeps the last good numbers; FAILING_KEY records how old they are.
   const toSave: Snapshot =
     snapshot.attendance.status === "failed" && saved ? { ...snapshot, attendance: saved.attendance } : snapshot;
+
+  // One alert when the reader starts failing, one when it works again; nothing on the syncs in between.
+  const failingSince = await env.QALAM_KV.get(FAILING_KEY);
+  let failingChange: (() => Promise<void>) | null = null;
+  if (snapshot.attendance.status === "failed" && failingSince === null) {
+    const since = saved?.attendance.status === "ok" ? saved.last_synced : "none";
+    lines.push(`Attendance could not be read: ${snapshot.attendance.error}. Numbers are not updating until this is fixed.`);
+    failingChange = () => env.QALAM_KV.put(FAILING_KEY, since);
+  } else if (snapshot.attendance.status === "ok" && failingSince !== null) {
+    lines.push("Attendance is being read again.");
+    failingChange = () => env.QALAM_KV.delete(FAILING_KEY);
+  }
 
   const pending = await env.QALAM_KV.get(PENDING_KEY);
   const text = [pending, ...lines].filter((line) => line).join("\n");
 
   // Pending first: if the snapshot write then fails, the next sync repeats the alert instead of losing it.
   if (lines.length > 0) await env.QALAM_KV.put(PENDING_KEY, text);
+  if (failingChange) await failingChange();
   await env.QALAM_KV.put(SNAPSHOT_KEY, JSON.stringify(toSave));
 
   if (!text) return json(200, { saved: true, alert: "none" });
