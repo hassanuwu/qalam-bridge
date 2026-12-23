@@ -188,3 +188,7 @@ Not tested: in real Chrome. Two things only Chrome can show: that `executeScript
 Security checklist: no secrets in code or history (token search clean; the CMS ID check needs Hassan); only GET requests to Qalam, no forms; Qalam read only on Sync now; no new permissions; one new test-only package; page text goes into the popup by `textContent` only, and into error messages only as fixed text.
 
 Self-review verdict: ready for Hassan's decision after one real Sync now in Chrome (S5).
+
+### Live check (23 December 2026)
+
+Hassan ran the reader's logic (hand-copied into one function, same selectors) on live Qalam through Claude in Chrome: `status: "ok"`, 8 sections from 5 courses, no login page or block. Every count equals `qalam_data.json`, including the three courses with no saved page (EE-326 29/35; EE-260 Lecture 36/44, Lab 6/14; OHS-101 9/10), so the Lecture-only courses work. S5 (the extension's file injection waiting for the promise) is still open until the first Sync now from the loaded extension.
