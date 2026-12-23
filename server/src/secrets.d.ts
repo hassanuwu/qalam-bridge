@@ -5,5 +5,6 @@ declare namespace Cloudflare {
     DEVICE_TOKEN: string;
     CLAUDE_TASK_URL: string;
     CLAUDE_TASK_TOKEN: string;
+    OWNER_PASSPHRASE_HASH: string; // SHA-256 hex of the approval-page passphrase (src/passphrase.ts)
   }
 }

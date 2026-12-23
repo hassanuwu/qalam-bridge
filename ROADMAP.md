@@ -8,7 +8,7 @@ Active part: **Part 0, setup**
 | 1. The ding | Fake attendance change makes your phone ding | 5 | Part 0 | Done: deployed, phone dings (23 December 2026) |
 | 2. Read attendance | Sync now sends real attendance | 6 | Parts 0 and 1 | Done: real Sync now works (23 December 2026) |
 | 3. Automatic checks | Checks every 15 minutes in class hours | 2 | Part 2 and NUST approval | Blocked |
-| 4. Ask Claude | Claude answers attendance questions | 9 | Part 2 | Not started |
+| 4. Ask Claude | Claude answers attendance questions | 9 | Part 2 | Done: works in the Claude phone app (23 December 2026) |
 | 5. More data | Results, fees, timetable, notices | 7 | Part 4 | Not started |
 | 6. Reliability | Failures are caught and reported | 2 | Part 5 | Not started |
 | 7. Cloud reader | Works with the laptop off | 8 | Part 6 and NUST approval | Optional |

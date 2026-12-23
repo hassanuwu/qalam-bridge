@@ -1,0 +1,41 @@
+// The text Claude gets from the /mcp tools. Pure, so it is tested without a server.
+// Course names come from Qalam: they are data, and the tool descriptions tell Claude so.
+import type { Snapshot } from "../../shared/snapshot.ts";
+import { describeAttendance } from "./sums.ts";
+
+const STALE_MS = 24 * 60 * 60 * 1000;
+
+function age(lastSynced: string, now: number): string {
+  const hours = Math.floor((now - Date.parse(lastSynced)) / (60 * 60 * 1000));
+  const when = `Last sync: ${lastSynced} (${hours < 1 ? "under an hour" : `${hours} hours`} ago).`;
+  return now - Date.parse(lastSynced) > STALE_MS
+    ? `${when} WARNING: this data is more than a day old. Open Qalam and press Sync now for fresh numbers.`
+    : when;
+}
+
+function failing(failingSince: string | null): string[] {
+  if (failingSince === null) return [];
+  return ["WARNING: the latest syncs could not read attendance, so these are the last good numbers."];
+}
+
+export function attendanceReport(saved: Snapshot | null, failingSince: string | null, course: string | undefined, now: number): string {
+  if (!saved || saved.attendance.status !== "ok") return "No attendance has been synced yet. Open Qalam and press Sync now.";
+  const all = saved.attendance.data;
+  const wanted = course?.trim().toLowerCase();
+  const found = wanted ? all.filter((c) => c.course.toLowerCase().includes(wanted)) : all;
+  const lines =
+    found.length > 0
+      ? found.map((c) => `${c.course}: ${describeAttendance(c.attended, c.total)}`)
+      : [`No course matching "${course}" in the synced data. The courses are: ${all.map((c) => c.course).join("; ")}.`];
+  return [
+    ...lines,
+    "Lecture and Lab are counted separately here; whether NUST combines them for the 75% rule is not confirmed.",
+    age(saved.last_synced, now),
+    ...failing(failingSince),
+  ].join("\n");
+}
+
+export function syncStatusReport(saved: Snapshot | null, failingSince: string | null, now: number): string {
+  if (!saved) return "Nothing has been synced yet.";
+  return [age(saved.last_synced, now), ...failing(failingSince)].join("\n");
+}
