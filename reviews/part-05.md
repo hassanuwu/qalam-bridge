@@ -34,3 +34,7 @@ Not tested: a real Cron run sending a fee reminder (the code path is tested with
 | S5 | Checked | Could a broken grade book or fee page stop attendance alerts? | No: tested in both the extension and the server. |
 
 Security checklist: no secrets or challan IDs in code or samples; Qalam read only on Sync now; no new permissions or packages; text from Qalam is never run or rendered as HTML.
+
+### Verdict (24 December 2026)
+
+Hassan checked fees and the timetable in the Claude phone app after reconnecting the connector, then said yes to merge. Merged into `main` as 14a3764.
