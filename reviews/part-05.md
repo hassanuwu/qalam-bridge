@@ -38,3 +38,19 @@ Security checklist: no secrets or challan IDs in code or samples; Qalam read onl
 ### Verdict (24 December 2026)
 
 Hassan checked fees and the timetable in the Claude phone app after reconnecting the connector, then said yes to merge. Merged into `main` as 14a3764.
+
+## Follow-up: weightage (24 December 2026, branch `claude/weights`)
+
+Hassan asked for weights so Claude can work out the aggregate. The grade book page already shows each assessment type's weight in a badge ("Quiz 10.0 %"), so the reader takes `type` and `weight` from there: no new pages, no extra requests. The saved Grade Points page (`samples/private/part6/`) shows the same weights and the rule "Consider Average of All" for every type.
+
+`get_results` now adds, per section: each type's weight, how many marks are graded, the points earned (average of graded marks times weight), the total out of the weight graded so far, the class average on the same basis, and the weight not graded yet. Qalam does not show how Lecture and Lab combine; the tool says so.
+
+Tests: extension 42 pass, server 80 pass; both type checks clean. Reader also checked on the full saved grade book (9 marks, 3 types with weights 10, 10, 30).
+
+### Self-review (Claude, Gemini away)
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| W1 | Minor | Ungraded marks are skipped, so a type with nothing graded (Final Term) is not named; only its weight shows as "not graded yet". | Accepted; Qalam's own "Obtained Percentage" counts ungraded as 0, which understates the score so far. |
+| W2 | Minor | A "best of" rule would be computed as an average. | `shortcut:` comment in `report.ts`; every type on the saved page is "Average of All". |
+| W3 | Checked | An extension not reloaded after the update sends marks without weights. | `type` and `weight` are optional in the validator; the weighted line is left out. |

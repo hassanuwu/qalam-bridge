@@ -23,12 +23,22 @@ export function readGradebook(page: Document): Mark[] {
   const marks: Mark[] = [];
   panels.forEach((panel, i) => {
     if (!panel.querySelector("table.table_tree")) throw new Error("A grade book section has no marks table");
+    let type = "";
+    let weight = NaN;
     for (const row of panel.querySelectorAll(S.GRADE_ROW)) {
+      if (row.classList.contains(S.GRADE_TYPE_ROW)) {
+        const badge = row.querySelector(S.GRADE_WEIGHT);
+        if (!badge) throw new Error("A grade book assessment type has no weight");
+        weight = decimal(badge.textContent!.replace("%", "").trim(), "weight");
+        type = row.querySelector("a")!.textContent!.replace(badge.textContent!, "").replace(/\s+/g, " ").trim();
+        continue;
+      }
       const cells = [...row.querySelectorAll("td")].map((cell) => cell.textContent!.trim());
       if (cells.length === 0) continue; // the <th> heading row of each assessment type
       if (cells.length !== 5) throw new Error(`A grade book row has ${cells.length} cells, not 5`);
       const [assessment, max, obtained, average] = cells as [string, string, string, string];
-      const mark = { course: tabs[i]!, assessment, max: decimal(max, "max mark"), obtained: decimal(obtained, "mark"), average: decimal(average, "class average") };
+      const mark = { course: tabs[i]!, assessment, max: decimal(max, "max mark"), obtained: decimal(obtained, "mark"), average: decimal(average, "class average"), type, weight };
+      if (!type) throw new Error("A grade book mark comes before any assessment type");
       if (mark.obtained === 0 && mark.average === 0) continue; // not graded yet (samples/private page_structure.md, trap 2)
       marks.push(mark);
     }

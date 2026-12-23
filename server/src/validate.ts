@@ -70,14 +70,23 @@ function course(value: unknown, where: string): CourseAttendance {
 
 function mark(value: unknown, where: string): Mark {
   if (!isObject(value)) fail(`${where}: must be an object`);
-  onlyKeys(value, ["course", "assessment", "max", "obtained", "average"], where);
-  return {
+  onlyKeys(value, ["course", "assessment", "max", "obtained", "average", "type", "weight"], where);
+  const result: Mark = {
     course: text(value.course, 80, `${where}.course`),
     assessment: text(value.assessment, 80, `${where}.assessment`),
     max: score(value.max, `${where}.max`),
     obtained: score(value.obtained, `${where}.obtained`),
     average: score(value.average, `${where}.average`),
   };
+  // optional so an extension not yet reloaded after an update still syncs
+  if (value.type !== undefined || value.weight !== undefined) {
+    result.type = text(value.type, 40, `${where}.type`);
+    if (typeof value.weight !== "number" || !Number.isFinite(value.weight) || value.weight < 0 || value.weight > 100) {
+      fail(`${where}.weight: must be a number from 0 to 100`);
+    }
+    result.weight = value.weight;
+  }
+  return result;
 }
 
 function day(value: unknown, where: string): string {

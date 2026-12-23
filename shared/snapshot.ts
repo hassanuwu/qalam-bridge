@@ -13,6 +13,8 @@ export type Mark = {
   max: number;
   obtained: number;
   average: number; // class average
+  type?: string; // assessment type, e.g. "Quiz"; missing in snapshots saved before weights were read
+  weight?: number; // that type's share of the section grade, in percent, e.g. 10
 };
 
 // One fee invoice. The challan ID is never stored (docs/security.md).
