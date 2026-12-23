@@ -28,3 +28,9 @@
 - `README.md` rewritten: what it does, the six tools, setup from scratch (server address, KV, scheduled task with a general prompt, secrets, deploy, extension, connector), commands.
 - `.env.example`: removed `MCP_RESOURCE`, which is now a constant in `server/src/config.ts`.
 - Not done, needs Hassan or time: following the README from scratch, the demo video with fake data, the measurements (a week of use), the project report.
+
+## Code review (Gemini, 24 December 2026, branch `gemini/review-02-06`)
+
+- **Tests:** `npm --prefix server test` (82/82 pass), `npm --prefix server run check` clean.
+- **Checked:** `server/src/sync.ts` (30-snapshot `history:*` ring buffer and `*_failing` keys).
+- **Findings:** No problems found.

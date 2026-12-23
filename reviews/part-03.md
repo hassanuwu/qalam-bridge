@@ -31,3 +31,14 @@ Approval: Hassan reports the Qalam administrator signed the project report and s
 ### Verdict (24 December 2026)
 
 Hassan reloaded the extension, pressed Sync now and said to merge. The server got the sync with weights on all 37 marks. Merged into `main`. Still to see live: an automatic check firing in class hours, the background tab, and one signed-out alert. Part 3 is marked done after three class days.
+
+## Code review (Gemini, 24 December 2026, branch `gemini/review-02-06`)
+
+- **Tests:** `npm --prefix server test` (82/82 pass), `npm --prefix extension test` (44/44 pass), both typechecks clean.
+- **Checked:** `extension/src/background.ts`, `extension/src/schedule.ts`, `server/src/signedout.ts`.
+
+| # | Severity | Finding | Evidence |
+| --- | --- | --- | --- |
+| G1 | Major | If `openQalamTab()` times out after 30 s, the created background tab is not closed. `chrome.tabs.create` runs before `new Promise(...)`, so on timeout `openQalamTab()` rejects without returning `tabId` and `syncNow`'s `finally { await chrome.tabs.remove(tabId); }` is never reached. | `extension/src/background.ts` lines 43–60 (`openQalamTab`) and lines 84–90 (`syncNow`) |
+
+- **Security:** No form submits; `GET` only; `/signed-out` requires `DEVICE_TOKEN` and uses `credentials: "omit"`, `redirect: "error"`.
