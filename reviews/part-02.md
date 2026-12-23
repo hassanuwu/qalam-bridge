@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** server half merged into `main`; reader planned; Hassan saves four raw HTML pages (see "Plan, reader half"), then Claude builds
+**Turn:** reader built on `claude/part-02-reader` and self-reviewed; Hassan loads the extension and presses Sync now once, then decides the merge
 
 Update the line above whenever you hand over.
 
@@ -159,3 +159,32 @@ Hassan saved `samples/private/Qalam_Bridge_Data/` (page addresses, a page-struct
 - **Simpler option considered:** read only the overview page in the open tab. Rejected: rounded percentages miss changes, and Qalam 2.0 may have rewritten them.
 
 **Blocked on:** the raw HTML. `page_structure.md` describes the pages but is not the pages, and the rules allow selectors and test pages only from saved HTML. Needed in `samples/private/`, saved with view-source (Ctrl+U, then Ctrl+S) so Qalam 2.0's changes are not included: `/student/attendance`, `/student/course/attendance/2316246` (Machine Learning), `/student/course/attendance/2316245` (Signals), and the Qalam login page.
+
+## Build, reader half (Claude, 23 December 2026, branch `claude/part-02-reader`)
+
+Hassan saved four raw pages (view-source) in `samples/private/`: `/student/attendance`, the Machine Learning and Signals course pages, and the login page.
+
+- `samples/clean/`: only the attendance parts of each page (course links; section tabs and sections; the login form without its hidden token). Made with a one-off script, then searched: no name, e-mail, token or number of six or more digits except the class ids.
+- `extension/src/selectors.ts`: every selector, each taken from the saved pages. The section tabs are matched through `data-uk-tab*="#tabs_anim1"`, so the header's Notifications/Alerts tabs are skipped.
+- `extension/src/scrape.ts`: `courseUrls`, `readCoursePage`, `isLoginPage`. The counts come from each section's own summary ("Number of classes Conducted / Attended"), not from counting rows.
+- `extension/src/inject.ts`: fetches the overview, then each course page one at a time, from inside the Qalam tab; returns `signed-out` on the login page.
+- `extension/src/background.ts`: on `signed-out` it shows "Please sign in to Qalam" and sends nothing. Any Qalam tab works now, which closes C8.
+- New test-only package: `linkedom` 0.18.15 (`devDependencies`, last published 1 November 2026), so tests can parse HTML in Node. It is not in the built extension (`dist/scrape.js` is 3.9 kB).
+
+Tests: `npm --prefix extension test`: 22 pass, 0 fail (11 new). The expected counts come from Hassan's `attendance.csv`: Machine Learning Lab 8/12, Lecture 28/39 (Lab tab first); Signals Lecture 30/42, Lab 10/13. `npm --prefix extension run check`: clean. The same reader on the full saved pages (not the clean copies) gives the same numbers, 5 course links, and spots the login page.
+
+Not tested: in real Chrome. Two things only Chrome can show: that `executeScript` waits for the promise the injected file returns (the docs say it waits for a promise, but their examples use `func`), and that a fetch from the injected script carries Qalam's sign-in. Also not tested: the three course pages that were not saved (EE-260, OHS-101, EE-326); OHS-101 and EE-326 have only a Lecture tab, which the code handles but no sample shows.
+
+### Self-review of the reader half (Claude, Gemini away, 23 December 2026)
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| S5 | Major until checked | The single injection relies on Chrome waiting for a promise from a file, which the docs do not show for files. | First real Sync now settles it. If the popup shows no result, the fix is two calls: inject the file, then `func: () => qalamBridge.run()`, which the docs do show. |
+| S6 | Minor | Each Sync now makes 6 requests, about 4 MB. | Only when Hassan presses the button; one page at a time. No automatic checks. |
+| S7 | Checked | Could a broken page send empty data as real? | No: no tabs, unequal tabs and sections, a missing or non-numeric count, or no course links all throw, and the section is `failed`. Tested. |
+| S8 | Checked | Could Lecture and Lab be swapped? | No: names come from the tab at the same position as the section; Machine Learning (Lab first) and Signals (Lecture first) both tested. |
+| S9 | Checked | Could the Qalam cookie reach the server? | No: Qalam is fetched only with relative paths inside the Qalam tab; the `/sync` fetch still uses `credentials: "omit"`. |
+
+Security checklist: no secrets in code or history (token search clean; the CMS ID check needs Hassan); only GET requests to Qalam, no forms; Qalam read only on Sync now; no new permissions; one new test-only package; page text goes into the popup by `textContent` only, and into error messages only as fixed text.
+
+Self-review verdict: ready for Hassan's decision after one real Sync now in Chrome (S5).

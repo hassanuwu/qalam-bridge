@@ -9,12 +9,12 @@
 
 ## Tasks
 
-- [ ] Make clean copies of the attendance pages in `samples/clean/`: remove scripts, hidden inputs, tokens, the `_files` folders, and any name, CMS ID or invoice number
-- [ ] Compare the pages saved with Qalam 2.0 on and off, and record the finding in `docs/decisions.md`
-- [ ] Write the attendance selectors in `extension/src/selectors.ts`
-- [ ] Write the attendance scraper and test it on the clean samples
-- [ ] Detect the login page and stop with "Please sign in to Qalam"
-- [ ] Sync now reads the open Qalam tab with `chrome.scripting.executeScript`, so it gets a real page with no extra request to Qalam
+- [x] Make clean copies of the attendance pages in `samples/clean/`: remove scripts, hidden inputs, tokens, the `_files` folders, and any name, CMS ID or invoice number
+- [x] ~~Compare the pages saved with Qalam 2.0 on and off~~ Not needed: the reader fetches Qalam's own HTML (`docs/decisions.md`)
+- [x] Write the attendance selectors in `extension/src/selectors.ts`
+- [x] Write the attendance scraper and test it on the clean samples
+- [x] Detect the login page and stop with "Please sign in to Qalam"
+- [x] Sync now injects one script into a Qalam tab, which fetches the course pages there (changed 23 December 2026, see `docs/decisions.md`)
 - [ ] Manifest: permissions `storage` and `scripting` only; host permissions only the Qalam host and the Worker URL
 - [ ] Build the popup: last sync time, attendance list, Sync now
 - [ ] Add a settings page for the server address and device token. Store them in `chrome.storage.local`, never `sync`, and call `chrome.storage.local.setAccessLevel` with `TRUSTED_CONTEXTS`
