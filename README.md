@@ -135,6 +135,38 @@ Keep the laptop plugged in, online, with Chrome open and sleep turned off during
 | `npm --prefix extension test` | Extension tests (readers run on `samples/clean/`) |
 | `npm --prefix extension run build` | Build into `extension/dist` |
 
+## Where this is going
+
+Today Qalam Bridge serves one student who sets it up by hand. The goal is a finished app any NUST student can install in a few minutes:
+
+- **One-click setup:** no Cloudflare account, secrets or terminal for students; a hosted server with per-student accounts and encrypted storage.
+- **Extension in the Chrome Web Store**, with a setup page instead of pasted tokens.
+- **Alerts without Claude Code:** web push or email as well as the Claude notification.
+- **A simple web dashboard** for attendance, marks with weightage, fees and the timetable.
+- **Grade planning:** "what do I need in the final for an A?", Lecture and Lab combined by credit hours.
+- **Other universities** that use Qalam or Odoo-based portals.
+
+Each step that reads Qalam for more students needs NUST's approval first (`docs/nust-permission.md`). Nothing here will ever store Qalam passwords on a server or change anything on Qalam.
+
+## Contributing
+
+Contributions are welcome: code, bug reports, saved page layouts from other departments, and ideas.
+
+1. Open an issue first for anything bigger than a small fix, so the work is agreed before it is built.
+2. Fork, make a branch, and keep the change small and focused.
+3. Run `npm --prefix server test`, `npm --prefix server run check`, `npm --prefix extension test` and `npm --prefix extension run check`. All must pass.
+4. Open a pull request saying what changed, why, and how you tested it.
+
+Rules every contribution follows (from `AGENTS.md`):
+
+- Never store, log or send a Qalam password or session cookie.
+- Never submit a form or change anything on Qalam.
+- Build selectors only from saved pages in `samples/clean/`, with every personal detail replaced: names, CMS IDs, invoice numbers, teacher names. Never commit real pages.
+- No secrets in code, tests or screenshots. Use fake data.
+- All Qalam selectors live in `extension/src/selectors.ts`.
+
+A licence will be chosen before the repository goes public. Until then, contributions are by invitation.
+
 ## Project files
 
 | File | What it is for |
