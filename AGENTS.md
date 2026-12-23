@@ -17,7 +17,7 @@ It reads one student's own account and never changes anything on Qalam.
 
 ## Current state
 
-Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 (`/sync`) and the Part 2 extension shell are reviewed and merged into `main` (23 December 2026). Not deployed, and the phone ding is not yet proven. The attendance reader waits for the saved Qalam pages.
+Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 (`/sync`), the Part 2 extension shell and the Part 2 server alerts are merged into `main` (23 December 2026; the server alerts were self-reviewed while Gemini is away). Not deployed, and the phone ding is not yet proven. The attendance reader is planned in `reviews/part-02.md` and waits for four raw HTML pages.
 Update this section and `ROADMAP.md` when a part is finished.
 
 ## Layout

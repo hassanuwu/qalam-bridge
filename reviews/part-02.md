@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** first half merged into `main`; next, Hassan saves the Qalam pages and Claude writes the reader
+**Turn:** server half merged into `main`; reader planned; Hassan saves four raw HTML pages (see "Plan, reader half"), then Claude builds
 
 Update the line above whenever you hand over.
 
@@ -132,3 +132,30 @@ Top G is away, so Claude checked its own code. This is weaker than a review by a
 Security checklist: no secrets in code or history (token search clean; CMS ID check needs Hassan); the Cron Trigger never contacts Qalam; no new packages; no new permissions.
 
 Self-review verdict: ready for Hassan's decision.
+
+### Verdict, server half (Hassan)
+
+- Decision: merge (Hassan, in chat: "do what is best"; merged into `main` by Claude)
+- Date: 23 December 2026
+
+## Plan, reader half (Claude, 23 December 2026)
+
+Hassan saved `samples/private/Qalam_Bridge_Data/` (page addresses, a page-structure note, the numbers as CSV and JSON) and asked Claude to choose the design ("do what is best").
+
+- **What will be built:** Sync now still injects one script into a Qalam tab. That script no longer reads the tab. It fetches, from inside the tab (same origin, Qalam's own sign-in, no cookie leaves the browser):
+  1. `/student/attendance`, and reads the course ids from links containing `/student/course/attendance/`;
+  2. `/student/course/attendance/{id}` for each course, one after another, and parses each with `DOMParser`.
+  Each course section (Lecture, Lab) becomes one `CourseAttendance` entry, for example `EE-232 Signals And Systems (Lab)`, with attended = Present rows and total = all rows. The snapshot type and the server do not change.
+- **Why fetch instead of reading the open tab** (changes the Part 2 task "reads the open Qalam tab"):
+  - Qalam 2.0 rewrites the page after it loads. A fetch gets Qalam's own HTML, which is what `page_structure.md` describes.
+  - The overview page shows only rounded percentages, so a new absence can leave "73%" unchanged and no alert would fire. The course pages have every class.
+  - It works from any Qalam tab, which closes C8.
+  - Cost: 6 requests (about 4 MB) per press of Sync now, only when Hassan presses it. No automatic checks: the permission rule still holds.
+- **Why one entry per section, not one per course:** the saved numbers fit both "add lecture and lab hours" and "weight them 75/25" (checked against all five shown percentages), so the reader sends the raw counts and does not guess the rule. Part 4 can combine them once the rule is confirmed.
+- **Signed out:** a fetch that ends on any address other than the one asked for (Qalam redirects to its login page), or a page without the course links, stops the sync with "Please sign in to Qalam", and nothing is sent.
+- **Files:** `extension/src/selectors.ts` (selectors), `extension/src/scrape.ts` (parse one page, pure, takes a `Document`), `extension/src/inject.ts` (fetch the pages), tests in `extension/test/scrape.test.ts`, clean samples in `samples/clean/`.
+- **Riskiest step:** pairing tab names with tables. The tab order differs between courses (Machine Learning lists Lab first), so a wrong pairing would swap Lecture and Lab. Tested on the Machine Learning page, comparing against `attendance.csv`.
+- **Tests:** the clean Machine Learning and Signals pages give exactly the counts in `attendance.csv`; table removed → `failed`; a status other than Present/Absent → `failed`; the login page → "Please sign in"; no course links → `failed`.
+- **Simpler option considered:** read only the overview page in the open tab. Rejected: rounded percentages miss changes, and Qalam 2.0 may have rewritten them.
+
+**Blocked on:** the raw HTML. `page_structure.md` describes the pages but is not the pages, and the rules allow selectors and test pages only from saved HTML. Needed in `samples/private/`, saved with view-source (Ctrl+U, then Ctrl+S) so Qalam 2.0's changes are not included: `/student/attendance`, `/student/course/attendance/2316246` (Machine Learning), `/student/course/attendance/2316245` (Signals), and the Qalam login page.

@@ -22,6 +22,8 @@ Add a row when something important is decided. "Proposed" means Hassan has not c
 | Fee reminders and the no-sync warning come from a Worker Cron Trigger | Plain code, free, and works with the laptop off | Decided |
 | No fixed finish date. 7 January stays the target for Parts 0 to 2 | The old plan had no slack | Decided |
 | The CMS ID stays out of the repository; the name stays until Part 8 | The repository may go public later | Decided |
+| The Part 2 reader fetches the course pages from inside the Qalam tab instead of reading the open tab | Qalam 2.0 rewrites the open page, and the overview's rounded percentages can hide a new absence | Decided (Hassan left the choice to Claude) |
+| Attendance is sent per course section (Lecture, Lab), not combined | The saved numbers fit both pooled hours and a 75/25 weighting, so the reader does not guess the rule | Decided (Hassan left the choice to Claude) |
 
 ## Open questions
 
