@@ -1,3 +1,5 @@
+<p align="center"><img src="extension/static/icons/icon.svg" width="112" alt="Qalam Bridge logo: a pen nib over a bridge, with an alert dot"></p>
+
 # Qalam Bridge
 
 Your phone gets a Claude notification when your attendance, marks or notices change on NUST's Qalam. You can also ask Claude about your attendance, results (with weightage), fees, timetable and notices.

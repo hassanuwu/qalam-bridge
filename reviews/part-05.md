@@ -58,3 +58,9 @@ Tests: extension 42 pass, server 80 pass; both type checks clean. Reader also ch
 ### Weightage verdict (24 December 2026)
 
 Merged with Part 3 after Hassan synced with the new build; all 37 synced marks carry a type and weight.
+
+## Code review (Gemini, 24 December 2026, branch `gemini/review-02-06`)
+
+- **Tests:** `npm --prefix server test` (82/82 pass), `npm --prefix extension test` (44/44 pass), both typechecks clean.
+- **Checked:** `server/src/changes.ts`, `server/src/mcp.ts`, `extension/src/inject.ts`, and Part 5 + weightage tests.
+- **Findings:** No problems found. Notice text and mark names are treated as plain text/data (notice alerts send titles only; `get_notices` fences notice text), and no challan IDs are stored.

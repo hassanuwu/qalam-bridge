@@ -47,3 +47,12 @@ Self-review verdict: ready for Hassan's decision.
 
 - Decision: merge (Hassan, in chat: "yes merge"; merged into `main` by Claude)
 - Date: 23 December 2026
+
+## Code review (Gemini, 24 December 2026, branch `gemini/review-02-06`)
+
+- **Tests:** `npm --prefix server test` (82/82 pass), `npm --prefix server run check` clean.
+- **Checked:** `server/src/consent.ts`, `server/src/consent-page.ts`, `server/src/passphrase.ts`, `server/src/index.ts`.
+- **Findings:** No problems found.
+  - Only `https://claude.ai` and `https://claude.com` are accepted by `clientAllowed`; dynamic client registration is disabled and `clientIdMetadataDocumentFallback: false` prevents KV writes on CIMD lookups.
+  - `passphraseMatches` uses `crypto.subtle.timingSafeEqual` on SHA-256 against `OWNER_PASSPHRASE_HASH` (8+ random words, stored as a Wrangler secret, not in the public repo).
+  - `consentPage` escapes all client-controlled fields with `escapeHtml` and sets `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'` and `Cache-Control: no-store`.

@@ -202,3 +202,9 @@ Hassan ran the reader's logic (hand-copied into one function, same selectors) on
 ### First real Sync now (23 December 2026, 9:22 pm)
 
 Extension loaded unpacked from `extension/dist`, settings saved, Sync now pressed on a Qalam tab: "Synced. Nothing changed.", 8 sections, every count as in the live check. S5 is closed: Chrome waits for the promise the injected file returns. The first save stored the wrong text (the clipboard still held a folder path) and the server answered 401 as it should; saving again fixed it. The settings page now says the token box empties on purpose.
+
+## Code review, server and reader halves (Gemini, 24 December 2026, branch `gemini/review-02-06`)
+
+- **Tests:** `npm --prefix server test` (82/82 pass), `npm --prefix server run check` (`wrangler types && tsc` clean), `npm --prefix extension test` (44/44 pass), `npm --prefix extension run check` (`tsc` clean).
+- **Checked:** `server/src/sync.ts`, `server/src/validate.ts`, `extension/src/inject.ts`, `extension/src/scrape.ts`, `extension/src/selectors.ts`.
+- **Findings:** No problems found. `DEVICE_TOKEN` is checked with timing-safe comparison; `/sync` enforces 64 KB `Content-Length`, strict UTF-8, and schema/range validation; `DOMParser` parses Qalam HTML without executing scripts; cookies never leave the browser.
