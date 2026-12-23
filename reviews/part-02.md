@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** all of Part 2 merged into `main`; next, deploy the server (Cloudflare account), load the extension, one real Sync now (S5) and the phone ding
+**Turn:** Part 2 done: real Sync now works and the phone ding works; deploy branch waits for Hassan's merge
 
 Update the line above whenever you hand over.
 
@@ -198,3 +198,7 @@ Hassan ran the reader's logic (hand-copied into one function, same selectors) on
 - Decision: merge (Hassan, in chat: "yes go ahead"; merged into `main` by Claude)
 - Majors accepted, and why: S5 stays open until the first Sync now from the loaded extension; the fix is ready if it fails.
 - Date: 23 December 2026
+
+### First real Sync now (23 December 2026, 9:22 pm)
+
+Extension loaded unpacked from `extension/dist`, settings saved, Sync now pressed on a Qalam tab: "Synced. Nothing changed.", 8 sections, every count as in the live check. S5 is closed: Chrome waits for the promise the injected file returns. The first save stored the wrong text (the clipboard still held a folder path) and the server answered 401 as it should; saving again fixed it. The settings page now says the token box empties on purpose.

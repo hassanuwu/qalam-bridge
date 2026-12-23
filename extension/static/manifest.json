@@ -5,7 +5,7 @@
   "description": "Reads your own Qalam attendance when you press Sync now. Unofficial, not approved by NUST.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting"],
-  "host_permissions": ["https://qalam.nust.edu.pk/*", "https://*.workers.dev/*"],
+  "host_permissions": ["https://qalam.nust.edu.pk/*", "https://qalam-bridge.qalam-bridge-server.workers.dev/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_popup": "popup.html" },
   "options_page": "options.html"

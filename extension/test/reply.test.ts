@@ -27,13 +27,14 @@ test("non-JSON answer still gives the status", () => {
   assert.equal(describeReply(404, "Not found"), "The server answered 404.");
 });
 
-test("server address: a workers.dev https address is accepted", () => {
-  assert.equal(checkServerUrl(" https://qalam-bridge.someone.workers.dev "), null);
+test("server address: the deployed Worker address is accepted", () => {
+  assert.equal(checkServerUrl(" https://qalam-bridge.qalam-bridge-server.workers.dev "), null);
 });
 
 test("server address: http, other hosts and junk are refused", () => {
-  assert.match(checkServerUrl("http://qalam-bridge.someone.workers.dev")!, /https/);
-  assert.match(checkServerUrl("https://example.com")!, /workers\.dev/);
+  assert.match(checkServerUrl("http://qalam-bridge.qalam-bridge-server.workers.dev")!, /https/);
+  assert.match(checkServerUrl("https://example.com")!, /must be https:\/\/qalam-bridge/);
+  assert.match(checkServerUrl("https://someone-else.workers.dev")!, /must be https:\/\/qalam-bridge/);
   assert.match(checkServerUrl("not a url")!, /not a web address/);
 });
 
@@ -44,12 +45,12 @@ test("JSON that is not an object does not crash", () => {
 
 test("server address: user name, path, query and fragment are refused", () => {
   for (const bad of [
-    "https://me:pw@qalam-bridge.someone.workers.dev",
-    "https://qalam-bridge.someone.workers.dev/sync",
-    "https://qalam-bridge.someone.workers.dev/?x=1",
-    "https://qalam-bridge.someone.workers.dev/#x",
+    "https://me:pw@qalam-bridge.qalam-bridge-server.workers.dev",
+    "https://qalam-bridge.qalam-bridge-server.workers.dev/sync",
+    "https://qalam-bridge.qalam-bridge-server.workers.dev/?x=1",
+    "https://qalam-bridge.qalam-bridge-server.workers.dev/#x",
   ]) {
-    assert.match(checkServerUrl(bad)!, /nothing after \.workers\.dev/, bad);
+    assert.match(checkServerUrl(bad)!, /nothing after it/, bad);
   }
 });
 

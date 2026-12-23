@@ -24,5 +24,5 @@ form.addEventListener("submit", async (event) => {
     deviceToken: deviceToken.value.trim(),
   });
   deviceToken.value = "";
-  status.textContent = "Saved.";
+  status.textContent = "Saved. The token box empties on purpose; the token is stored and you do not need to enter it again.";
 });
