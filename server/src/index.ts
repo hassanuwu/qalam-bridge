@@ -1,11 +1,12 @@
 // The Worker's entry point. The OAuth provider guards /mcp and serves sign-in (metadata, token endpoint);
-// everything else, including /sync with its own device token, goes to the default handler.
+// everything else, including /sync and /signed-out with their own device token, goes to the default handler.
 import { OAuthProvider, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import { handleAuthorize } from "./consent.ts";
 import { MCP_RESOURCE, ORIGIN } from "./config.ts";
 import { handleMcp } from "./mcp.ts";
 import { checkFees } from "./fees.ts";
 import { checkNoSync } from "./nosync.ts";
+import { handleSignedOut } from "./signedout.ts";
 import { handleSync } from "./sync.ts";
 
 type ProviderEnv = Cloudflare.Env & { OAUTH_PROVIDER: OAuthHelpers };
@@ -18,6 +19,7 @@ const provider = new OAuthProvider<ProviderEnv>({
     async fetch(request, env) {
       const { pathname } = new URL(request.url);
       if (pathname === "/sync" && request.method === "POST") return handleSync(request, env, fetch);
+      if (pathname === "/signed-out" && request.method === "POST") return handleSignedOut(request, env, fetch);
       if (pathname === "/authorize") return handleAuthorize(request, env);
       return new Response("Not found", { status: 404 });
     },
