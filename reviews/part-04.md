@@ -1,6 +1,6 @@
 # Part 04: Ask Claude
 
-**Turn:** built, deployed and self-reviewed (Gemini away); Hassan adds the connector in Claude and asks the test questions
+**Turn:** works in the Claude phone app; waits for Hassan's merge decision
 
 ## Plan and build (Claude, 23 December 2026, branch `claude/part-04`)
 
@@ -36,3 +36,9 @@ Security checklist: no secrets in code or history (passphrase, device token and 
 - First try: "This authorization was not started in this browser". The consent cookie (`SameSite=Lax`, 10 minutes) was missing on the POST; most likely the page sat open past 10 minutes. The passphrase itself was accepted.
 - Found while checking: the CSP had `form-action 'self'`, which Chrome also applies to the redirect after the form, so the final redirect to Claude would have been blocked. Removed; `frame-ancestors 'none'` stays.
 - Second try, watched with `wrangler tail`: `/mcp` 401 → resource metadata → server metadata → `GET /authorize` → `POST /authorize` → `POST /token` → `/mcp` calls, all OK. Connected.
+
+### Claude phone app (23 December 2026)
+
+Hassan asked the test questions in the Claude phone app and confirmed it works ("its working"). Not each case checked one by one in this file: the stale-data answer can only show after a day without a sync.
+
+Self-review verdict: ready for Hassan's decision.
