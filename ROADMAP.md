@@ -5,7 +5,7 @@ Active part: **Part 0, setup**
 | Part | What you get | Hours | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 0. Setup | Accounts, tools, page samples, and the ding tested by hand | 3 | Nothing | In progress |
-| 1. The ding | Fake attendance change makes your phone ding | 5 | Part 0 | Merged; not deployed, phone ding not yet proven |
+| 1. The ding | Fake attendance change makes your phone ding | 5 | Part 0 | Done: deployed, phone dings (23 December 2026) |
 | 2. Read attendance | Sync now sends real attendance | 6 | Parts 0 and 1 | All code merged; reader checked on live Qalam; waits for deploy and one real Sync now |
 | 3. Automatic checks | Checks every 15 minutes in class hours | 2 | Part 2 and NUST approval | Blocked |
 | 4. Ask Claude | Claude answers attendance questions | 9 | Part 2 | Not started |

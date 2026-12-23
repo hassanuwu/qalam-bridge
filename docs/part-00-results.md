@@ -37,3 +37,9 @@ Checked by Claude on 23 December 2026.
 ## Sign-in test
 
 - Still signed in after one hour untouched: yes / no
+
+## The ding, end to end (23 December 2026)
+
+- The Claude scheduled task "ding" (named "routines" in older docs) has an API trigger only, an empty private repository and no connectors. The fire URL and token are outside the repository and in the Worker's secrets.
+- The Worker is deployed. A fake baseline sync, then a fake absence ("TEST Course", 9/10 then 9/11), sent to `/sync` returned `{"saved":true,"alert":"sent"}`, and Hassan's phone dinged. The fake data was then deleted from KV.
+- Not yet measured: the delay, and six fires on one day.

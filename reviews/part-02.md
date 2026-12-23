@@ -1,6 +1,6 @@
 # Part 02: Read attendance
 
-**Turn:** all of Part 2 merged into `main`; next, deploy the server (Cloudflare account), load the extension, one real Sync now (S5) and the phone ding
+**Turn:** deployed; the phone ding works with fake data; Hassan loads the extension and presses Sync now (S5)
 
 Update the line above whenever you hand over.
 
