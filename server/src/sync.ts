@@ -21,6 +21,10 @@ const MAX_BODY_BYTES = 64 * 1024;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const SNAPSHOT_KEY = "snapshot";
 const PENDING_KEY = "pending_alert";
+// The last 30 snapshots that changed something, one key each (history:0 to history:29, reused in turn),
+// so a wrong or missed alert can be checked afterwards. HISTORY_NEXT holds the slot to write next.
+export const HISTORY_SIZE = 30;
+const HISTORY_NEXT = "history_next";
 const SECTIONS = ["attendance", "results", "fees", "timetable", "notices"] as const;
 const LABELS = { attendance: "Attendance", results: "Results", fees: "Fees", timetable: "The timetable", notices: "Notices" };
 
@@ -117,6 +121,11 @@ export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof
   if (lines.length > 0) await env.QALAM_KV.put(PENDING_KEY, text);
   for (const change of failingChanges) await change();
   await env.QALAM_KV.put(SNAPSHOT_KEY, JSON.stringify(toSave));
+  if (lines.length > 0) {
+    const slot = Number((await env.QALAM_KV.get(HISTORY_NEXT)) ?? "0");
+    await env.QALAM_KV.put(`history:${slot}`, JSON.stringify(toSave));
+    await env.QALAM_KV.put(HISTORY_NEXT, String((slot + 1) % HISTORY_SIZE));
+  }
 
   if (!text) return json(200, { saved: true, alert: "none" });
 

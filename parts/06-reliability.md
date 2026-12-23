@@ -6,8 +6,8 @@
 
 Section-failure alerts and the no-sync warning are built in Part 2. The tests below check them again after Part 5.
 
-- [ ] Keep only the last 30 snapshots with changes, one KV key each
-- [ ] Complete the checklist in `docs/security.md`
+- [x] Keep only the last 30 snapshots with changes, one KV key each
+- [x] Complete the checklist in `docs/security.md`
 
 ## Tests
 

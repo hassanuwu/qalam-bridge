@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CourseAttendance } from "../../shared/snapshot.ts";
-import { handleSync, type SyncEnv } from "../src/sync.ts";
+import { handleSync, HISTORY_SIZE, type SyncEnv } from "../src/sync.ts";
 import { handleSignedOut, SIGNED_OUT_TEXT } from "../src/signedout.ts";
 
 const TOKEN = "test-device-token";
@@ -362,4 +362,17 @@ test("/signed-out: one alert with the right token, 401 without, 502 when the ale
   assert.deepEqual(fire.texts, [SIGNED_OUT_TEXT]);
   fire.status = 500;
   assert.equal((await call(TOKEN)).status, 502);
+});
+
+test("history: only syncs that changed something are kept, the last 30, oldest slot reused", async () => {
+  const t = setup();
+  await t.sync(snap("08:00", [EE(0, 0)]));
+  await t.sync(snap("08:01", [EE(0, 0)])); // no change: not kept
+  assert.equal(t.kv.has("history:0"), false);
+  for (let i = 1; i <= HISTORY_SIZE + 1; i++) {
+    await t.sync({ last_synced: new Date(Date.parse("2026-12-20T09:00:00+05:00") + i * 60_000).toISOString(), attendance: { status: "ok", data: [EE(i, i)] } });
+  }
+  assert.equal([...t.kv.keys()].filter((k) => k.startsWith("history:")).length, HISTORY_SIZE);
+  assert.equal(t.kv.get("history_next"), "1");
+  assert.deepEqual(JSON.parse(t.kv.get("history:0")!).attendance.data, [EE(HISTORY_SIZE + 1, HISTORY_SIZE + 1)]);
 });

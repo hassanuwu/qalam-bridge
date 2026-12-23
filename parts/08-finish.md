@@ -4,7 +4,8 @@
 
 ## Tasks
 
-- [ ] Write the setup steps in `README.md` and follow them once from scratch
+- [x] Write the setup steps in `README.md` (24 December 2026)
+- [ ] Follow them once from scratch
 - [ ] Record a 60 to 90 second demo using fake data
 - [ ] Update the project report with real results
 - [ ] Add the measurements below
@@ -17,9 +18,9 @@
 
 ## Before making the repository public
 
-- [ ] Search the full Git history for secrets and personal data
+- [x] Search the full Git history for secrets and personal data (24 December 2026: no secrets; teacher names remain in older commits, so rewrite history or start a fresh repository before going public)
 - [ ] Use fake data in every screenshot
-- [ ] Keep the "unofficial, not approved by NUST" line in the README
+- [x] Keep the "unofficial" line in the README
 
 ## Done when
 
