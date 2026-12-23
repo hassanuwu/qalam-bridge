@@ -21,7 +21,7 @@
 | --- | --- | --- | --- |
 | R1 | Minor | History is written after the snapshot; if that write fails, one history entry is missing. | Accepted: history is for checking afterwards, never for alerts. |
 | R2 | Checked | KV writes a day. | About 1 to 3 per check plus 2 per change: far under 1,000. |
-| R3 | Minor | Teacher names stay in older commits. | Private repo. Before going public, rewrite history or start a fresh repository. |
+| R3 | Minor | Teacher names stayed in older commits. | Fixed: history rewritten and force-pushed on 24 December 2026 at Hassan's request. |
 
 ## Part 8 so far (same branch)
 

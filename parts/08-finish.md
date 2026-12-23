@@ -18,7 +18,7 @@
 
 ## Before making the repository public
 
-- [x] Search the full Git history for secrets and personal data (24 December 2026: no secrets; teacher names remain in older commits, so rewrite history or start a fresh repository before going public)
+- [x] Search the full Git history for secrets and personal data (24 December 2026: no secrets; teacher names removed from the whole history the same day)
 - [ ] Use fake data in every screenshot
 - [x] Keep the "unofficial" line in the README
 
