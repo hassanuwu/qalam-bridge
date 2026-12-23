@@ -19,7 +19,7 @@
 ## Before making the repository public
 
 - [x] Search the full Git history for secrets and personal data (24 December 2026: no secrets; teacher names removed from the whole history the same day)
-- [ ] Use fake data in every screenshot
+- [ ] Use fake data in every screenshot (none committed yet)
 - [x] Keep the "unofficial" line in the README
 
 ## Done when

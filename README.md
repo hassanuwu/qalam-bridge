@@ -165,7 +165,7 @@ Rules every contribution follows (from `AGENTS.md`):
 - No secrets in code, tests or screenshots. Use fake data.
 - All Qalam selectors live in `extension/src/selectors.ts`.
 
-A licence will be chosen before the repository goes public. Until then, contributions are by invitation.
+Licensed under the MIT licence (`LICENSE`). By sending a pull request you agree your contribution is under the same licence.
 
 ## Project files
 
