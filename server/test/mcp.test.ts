@@ -6,7 +6,7 @@ import type { Snapshot } from "../../shared/snapshot.ts";
 import { clientAllowed, consentPage } from "../src/consent-page.ts";
 import { handleMcp } from "../src/mcp.ts";
 import { passphraseMatches } from "../src/passphrase.ts";
-import { attendanceReport, feesReport, resultsReport, syncStatusReport } from "../src/report.ts";
+import { attendanceReport, feesReport, resultsReport, syncStatusReport, timetableReport } from "../src/report.ts";
 
 // Workers has crypto.subtle.timingSafeEqual; Node does not.
 Object.assign(crypto.subtle, {
@@ -89,9 +89,9 @@ async function rpc(method: string, params: object, values: Record<string, string
   return (await response.json()) as { result: { tools?: { name: string; annotations?: object }[]; content?: { text: string }[] } };
 }
 
-test("/mcp lists exactly the four read-only tools", async () => {
+test("/mcp lists exactly the five read-only tools", async () => {
   const { result } = await rpc("tools/list", {}, {});
-  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_fees", "get_results", "get_sync_status"]);
+  assert.deepEqual(result.tools!.map((t) => t.name).sort(), ["get_attendance", "get_fees", "get_results", "get_sync_status", "get_timetable"]);
   for (const tool of result.tools!) assert.deepEqual(tool.annotations, { readOnlyHint: true, openWorldHint: false });
 });
 
@@ -118,4 +118,13 @@ test("fees: unpaid first with amount and due date, then when the others were pai
   ] } };
   assert.match(feesReport(withFees, null, NOW), /^Unpaid: Spring 2027 \(Full Payment\), Rs 221,750, due 2027-01-04\.\nPaid: Fall 2026 on 2026-08-30\./);
   assert.equal(feesReport(snapshot, null, NOW), "No fee invoices have been synced yet. Open Qalam and press Sync now.");
+});
+
+test("timetable: one day, a day without classes, Karachi time noted", () => {
+  const withTimetable: Snapshot = { ...snapshot, timetable: { status: "ok", data: [
+    { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher A" },
+    { day: "Tuesday", start: "09:00", end: "09:50", course: "Electrical Machines", code: "EE-260", kind: "Lecture", room: "CR 28", teacher: "Teacher D" },
+  ] } };
+  assert.match(timetableReport(withTimetable, null, "monday", NOW), /^Monday: 08:00-10:50 CS-471 Machine Learning \(Lab\), CAD Lab, Teacher A\.\nTimes are Pakistan time/);
+  assert.match(timetableReport(withTimetable, null, "Saturday", NOW), /^No classes on "Saturday" in the synced timetable\./);
 });

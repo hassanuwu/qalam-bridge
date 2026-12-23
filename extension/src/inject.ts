@@ -2,14 +2,15 @@
 // The bundle ends with `qalamBridge.run();` (see build.mjs), so injecting it returns run()'s promised result.
 // It fetches Qalam's own HTML from inside the tab: Qalam's sign-in is used there and no cookie leaves the browser,
 // and the pages are read as Qalam sends them, before Qalam 2.0 changes the open page.
-import type { CourseAttendance, Fee, Mark, Section } from "../../shared/snapshot.ts";
+import type { ClassSlot, CourseAttendance, Fee, Mark, Section } from "../../shared/snapshot.ts";
 import { readFees } from "./fees.ts";
 import { readGradebook } from "./grades.ts";
 import { courseUrls, isLoginPage, readCoursePage } from "./scrape.ts";
-import { ATTENDANCE_PATH, FEES_PATH, GRADEBOOK_PATH } from "./selectors.ts";
+import { ATTENDANCE_PATH, FEES_PATH, GRADEBOOK_PATH, TIMETABLE_PATH } from "./selectors.ts";
+import { readTimetable } from "./timetable.ts";
 
 export type ReadResult =
-  | { attendance: Section<CourseAttendance[]>; results: Section<Mark[]>; fees: Section<Fee[]> }
+  | { attendance: Section<CourseAttendance[]>; results: Section<Mark[]>; fees: Section<Fee[]>; timetable: Section<ClassSlot[]> }
   | "signed-out";
 
 const PAGE_TIMEOUT_MS = 15_000;
@@ -32,7 +33,8 @@ export async function run(): Promise<ReadResult> {
     const attendance = await perCourse(readCoursePage, (url) => url);
     const results = await perCourse(readGradebook, (url) => url.replace(ATTENDANCE_PATH, GRADEBOOK_PATH));
     const fees = await section(async () => readFees(await fetchPage(FEES_PATH)));
-    return { attendance, results, fees };
+    const timetable = await section(async () => readTimetable(await fetchPage(TIMETABLE_PATH)));
+    return { attendance, results, fees, timetable };
   } catch (error) {
     if (error instanceof SignedOut) return "signed-out";
     throw error;

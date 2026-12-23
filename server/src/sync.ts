@@ -21,8 +21,8 @@ const MAX_BODY_BYTES = 64 * 1024;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const SNAPSHOT_KEY = "snapshot";
 const PENDING_KEY = "pending_alert";
-const SECTIONS = ["attendance", "results", "fees"] as const;
-const LABELS = { attendance: "Attendance", results: "Results", fees: "Fees" };
+const SECTIONS = ["attendance", "results", "fees", "timetable"] as const;
+const LABELS = { attendance: "Attendance", results: "Results", fees: "Fees", timetable: "The timetable" };
 
 // Present while a section's reader is failing; holds the time of its last good numbers.
 export function failingKey(name: (typeof SECTIONS)[number]): string {
@@ -85,6 +85,8 @@ export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof
   if (results) toSave.results = results;
   const fees = keepGood(snapshot.fees, saved?.fees);
   if (fees) toSave.fees = fees;
+  const timetable = keepGood(snapshot.timetable, saved?.timetable);
+  if (timetable) toSave.timetable = timetable;
 
   // One alert when a section starts failing, one when it works again; nothing on the syncs in between.
   const failingChanges: (() => Promise<void>)[] = [];
@@ -98,7 +100,7 @@ export async function handleSync(request: Request, env: SyncEnv, fetchFn: typeof
       lines.push(`${LABELS[name]} could not be read: ${incoming.error}. Numbers are not updating until this is fixed.`);
       failingChanges.push(() => env.QALAM_KV.put(key, since));
     } else if (incoming.status === "ok" && failingSince !== null) {
-      lines.push(`${LABELS[name]} ${name === "attendance" ? "is" : "are"} being read again.`);
+      lines.push(`${LABELS[name]} ${name === "attendance" || name === "timetable" ? "is" : "are"} being read again.`);
       failingChanges.push(() => env.QALAM_KV.delete(key));
     }
   }

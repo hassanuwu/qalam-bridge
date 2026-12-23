@@ -25,6 +25,18 @@ export type Fee = {
   paid: string | null; // YYYY-MM-DD, or null when not paid
 };
 
+// One weekly class from the timetable.
+export type ClassSlot = {
+  day: string; // e.g. "Monday"
+  start: string; // HH:MM, Karachi time
+  end: string;
+  course: string; // as Qalam shows it; long names are cut short there
+  code: string; // e.g. "EE-326"
+  kind: string; // e.g. "Lecture" or "Lab"
+  room: string;
+  teacher: string;
+};
+
 // Each section has its own status, so one broken page does not hide the others.
 export type Section<T> =
   | { status: "ok"; data: T }
@@ -35,4 +47,5 @@ export type Snapshot = {
   attendance: Section<CourseAttendance[]>;
   results?: Section<Mark[]>; // optional: snapshots saved before Part 5 have none
   fees?: Section<Fee[]>;
+  timetable?: Section<ClassSlot[]>;
 };

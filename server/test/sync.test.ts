@@ -329,3 +329,16 @@ test("fees: validated (no challan ID field allowed, real dates), kept when the f
   assert.deepEqual(JSON.parse(t.kv.get("snapshot")!).fees.data, [fee]);
   assert.match(t.fire.texts[0]!, /^Fees could not be read: Fee table not found/);
 });
+
+test("timetable: validated (weekday names, HH:MM times)", async () => {
+  const t = setup();
+  const slot = { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher A" };
+  assert.equal((await t.sync({ ...snap("10:00", [EE(41, 49)]), timetable: { status: "ok", data: [slot] } })).status, 200);
+  for (const [bad, error] of [
+    [{ ...slot, day: "Funday" }, "timetable.data[0].day: must be a weekday name"],
+    [{ ...slot, start: "25:00" }, "timetable.data[0].start: must be a time HH:MM"],
+  ] as const) {
+    const r = await t.sync({ ...snap("10:05", [EE(41, 49)]), timetable: { status: "ok", data: [bad] } });
+    assert.deepEqual([r.status, r.body.error], [400, error]);
+  }
+});

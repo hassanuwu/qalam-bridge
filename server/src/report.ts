@@ -73,3 +73,15 @@ export function feesReport(saved: Snapshot | null, failingSince: string | null, 
     ...failing(failingSince, "fees"),
   ].filter((line) => line).join("\n");
 }
+
+export function timetableReport(saved: Snapshot | null, failingSince: string | null, day: string | undefined, now: number): string {
+  if (!saved?.timetable || saved.timetable.status !== "ok") return "No timetable has been synced yet. Open Qalam and press Sync now.";
+  const wanted = day?.trim().toLowerCase();
+  const slots = saved.timetable.data.filter((s) => !wanted || s.day.toLowerCase().startsWith(wanted));
+  const days = [...new Set(slots.map((s) => s.day))];
+  const lines =
+    slots.length > 0
+      ? days.map((d) => `${d}: ${slots.filter((s) => s.day === d).map((s) => `${s.start}-${s.end} ${s.code} ${s.course} (${s.kind}), ${s.room}, ${s.teacher}`).join("; ")}.`)
+      : [`No classes${day ? ` on "${day}"` : ""} in the synced timetable.`];
+  return [...lines, "Times are Pakistan time (Asia/Karachi).", age(saved.last_synced, now), ...failing(failingSince, "the timetable")].join("\n");
+}

@@ -27,3 +27,11 @@ export const GRADE_ROW = "table.table_tree > tbody > tr.table-child-row"; // mar
 export const FEES_PATH = "/student/invoices";
 export const FEE_TABLE = "table.table_check";
 export const FEE_COLUMNS = { due: "Due Date", term: "Term", kind: "Challan Type", amount: "Payable Amount", status: "Status", paid: "Paid Date" };
+
+// /student/class/schedule: one group per weekday, one link per class with data-start and data-end.
+// Inside each link, in order: teacher, course, course code, "Room ( Lecture )".
+export const TIMETABLE_PATH = "/student/class/schedule";
+export const TIMETABLE_DAY = ".cd-schedule__events li.cd-schedule__group";
+export const TIMETABLE_DAY_NAME = ".cd-schedule__top-info span";
+export const TIMETABLE_CLASS = "li.cd-schedule__event > a";
+export const TIMETABLE_FIELD = ".cd-schedule__name";
