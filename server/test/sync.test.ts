@@ -333,7 +333,7 @@ test("fees: validated (no challan ID field allowed, real dates), kept when the f
 
 test("timetable: validated (weekday names, HH:MM times)", async () => {
   const t = setup();
-  const slot = { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher A" };
+  const slot = { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher C" };
   assert.equal((await t.sync({ ...snap("10:00", [EE(41, 49)]), timetable: { status: "ok", data: [slot] } })).status, 200);
   for (const [bad, error] of [
     [{ ...slot, day: "Funday" }, "timetable.data[0].day: must be a weekday name"],

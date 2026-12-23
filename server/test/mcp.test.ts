@@ -137,10 +137,10 @@ test("fees: unpaid first with amount and due date, then when the others were pai
 
 test("timetable: one day, a day without classes, Karachi time noted", () => {
   const withTimetable: Snapshot = { ...snapshot, timetable: { status: "ok", data: [
-    { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher A" },
-    { day: "Tuesday", start: "09:00", end: "09:50", course: "Electrical Machines", code: "EE-260", kind: "Lecture", room: "CR 28", teacher: "Teacher D" },
+    { day: "Monday", start: "08:00", end: "10:50", course: "Machine Learning", code: "CS-471", kind: "Lab", room: "CAD Lab", teacher: "Teacher C" },
+    { day: "Tuesday", start: "09:00", end: "09:50", course: "Electrical Machines", code: "EE-260", kind: "Lecture", room: "CR 28", teacher: "Teacher E" },
   ] } };
-  assert.match(timetableReport(withTimetable, null, "monday", NOW), /^Monday: 08:00-10:50 CS-471 Machine Learning \(Lab\), CAD Lab, Teacher A\.\nToday is Wednesday in Pakistan\. Times are Pakistan time/);
+  assert.match(timetableReport(withTimetable, null, "monday", NOW), /^Monday: 08:00-10:50 CS-471 Machine Learning \(Lab\), CAD Lab, Teacher C\.\nToday is Wednesday in Pakistan\. Times are Pakistan time/);
   assert.match(timetableReport(withTimetable, null, "Saturday", NOW), /^No classes on Saturday in the synced timetable\./);
   // NOW is Wednesday 23 December 2026 in Karachi, so tomorrow is Thursday and "today" is Wednesday.
   assert.match(timetableReport(withTimetable, null, "today", NOW), /^No classes on Wednesday in the synced timetable\.\nToday is Wednesday in Pakistan\./);
