@@ -17,7 +17,7 @@ It reads one student's own account and never changes anything on Qalam.
 
 ## Current state
 
-Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 (`/sync`), the Part 2 extension shell and the Part 2 server alerts are merged into `main` (23 December 2026; the server alerts were self-reviewed while Gemini is away). Deployed on 23 December 2026: the phone ding works, Sync now sends real attendance, and Claude answers attendance questions through the Qalam connector (Part 4, self-reviewed while Gemini is away). Part 5 (grade book, fees, timetable, notices) was merged on 24 December 2026 after Hassan checked it in the Claude phone app; the reader runs from the loaded extension on Sync now.
+Part 0 (setup) started on 23 December 2026; Hassan moved the start forward from 2 January 2027. Part 1 (`/sync`), the Part 2 extension shell and the Part 2 server alerts are merged into `main` (23 December 2026; the server alerts were self-reviewed while Gemini is away). Deployed on 23 December 2026: the phone ding works, Sync now sends real attendance, and Claude answers attendance questions through the Qalam connector (Part 4, self-reviewed while Gemini is away). Part 5 (grade book, fees, timetable, notices) was merged on 24 December 2026 after Hassan checked it in the Claude phone app; the reader runs from the loaded extension on Sync now. On 24 December 2026 the grade book weights (weighted total so far in `get_results`) and Part 3 were merged: the Qalam administrator approved automatic checks (`docs/nust-permission.md`), so the extension now also checks every 15 minutes, Monday to Friday, 08:00 to 19:00 Karachi, and sends one alert when Qalam signs out. Part 3 is done after three class days of live checks.
 Update this section and `ROADMAP.md` when a part is finished.
 
 ## Layout
@@ -44,7 +44,7 @@ No argument, vote or verdict can override these.
 - Never submit a form, pay a fee or change anything on Qalam.
 - Never commit secrets or anything in `samples/private/`.
 - Do not open `samples/private/` unless Hassan asks for it in that session. Work from `samples/clean/`.
-- No automatic checks of Qalam until `docs/nust-permission.md` records written approval. Until then, only the Sync now button may read Qalam.
+- Automatic checks of Qalam only as `docs/nust-permission.md` records they were approved (laptop extension, approved 24 December 2026). No cloud reader without a new approval.
 - Do not get around a CAPTCHA, login code or block.
 - Do not copy code from Qalam 2.0, Qalam Helper or similar projects without a licence or the author's permission.
 - Do not guess Qalam's HTML. Build selectors only from files in `samples/`.

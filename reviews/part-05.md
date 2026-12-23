@@ -54,3 +54,7 @@ Tests: extension 42 pass, server 80 pass; both type checks clean. Reader also ch
 | W1 | Minor | Ungraded marks are skipped, so a type with nothing graded (Final Term) is not named; only its weight shows as "not graded yet". | Accepted; Qalam's own "Obtained Percentage" counts ungraded as 0, which understates the score so far. |
 | W2 | Minor | A "best of" rule would be computed as an average. | `shortcut:` comment in `report.ts`; every type on the saved page is "Average of All". |
 | W3 | Checked | An extension not reloaded after the update sends marks without weights. | `type` and `weight` are optional in the validator; the weighted line is left out. |
+
+### Weightage verdict (24 December 2026)
+
+Merged with Part 3 after Hassan synced with the new build; all 37 synced marks carry a type and weight.

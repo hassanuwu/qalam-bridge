@@ -27,3 +27,7 @@ Approval: Hassan reports the Qalam administrator signed the project report and s
 | A3 | Checked | Could a check run outside class hours? | The alarm fires all day but `isCheckTime` returns before any Qalam request. |
 | A4 | Checked | Could a background tab be left open? | `finally` closes it, also when the read throws. |
 | A5 | Checked | Does the token go anywhere new? | Only to the saved server address, `credentials: "omit"`, `redirect: "error"`, as `/sync`. |
+
+### Verdict (24 December 2026)
+
+Hassan reloaded the extension, pressed Sync now and said to merge. The server got the sync with weights on all 37 marks. Merged into `main`. Still to see live: an automatic check firing in class hours, the background tab, and one signed-out alert. Part 3 is marked done after three class days.

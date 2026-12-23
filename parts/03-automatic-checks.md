@@ -2,15 +2,15 @@
 
 **Goal:** the laptop checks Qalam by itself during class hours. About 2 hours.
 
-**Blocked until `docs/nust-permission.md` records written approval.** Use the frequency NUST allows, even if it is slower than 15 minutes.
+**Approved 24 December 2026** (`docs/nust-permission.md`). Use the frequency NUST allows, even if it is slower than 15 minutes.
 
 ## Tasks
 
-- [ ] Add a `chrome.alarms` timer, every 15 minutes or as approved (adds the `alarms` permission)
-- [ ] Run only Monday to Friday, 08:00 to 19:00 Asia/Karachi, set as constants in one file
-- [ ] Load the attendance page once per check, in a background tab, then close it
-- [ ] When signed out, stop checking and send one "Please sign in to Qalam" alert
-- [ ] Start checking again after the next successful Sync now
+- [x] Add a `chrome.alarms` timer, every 15 minutes or as approved (adds the `alarms` permission)
+- [x] Run only Monday to Friday, 08:00 to 19:00 Asia/Karachi, set as constants in one file
+- [x] Load the attendance page once per check, in a background tab, then close it
+- [x] When signed out, stop checking and send one "Please sign in to Qalam" alert
+- [x] Start checking again after the next successful Sync now
 
 ## Laptop settings
 
